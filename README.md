@@ -34,6 +34,8 @@ Abre `index.html` en el navegador o visita la demo. Los ejercicios por URL neces
 | Acción | Cómo |
 |---|---|
 | Mover un equipo (en modo edición) | Arrastrarlo, o botón «Mover» y tocar la casilla |
+| Mover toda la planta | Arrastrar el fondo, con dos dedos o con el botón derecho del ratón |
+| Acercar o alejar | Botones + y −, dos dedos o rueda del ratón |
 | Girar el equipo seleccionado | Botón «Girar» o tecla R |
 | Eliminarlo | Botón «Eliminar» o tecla Supr |
 | Deshacer | Botón «Deshacer» o Ctrl+Z |

@@ -20,36 +20,41 @@ button:disabled{opacity:.45}
 </style></head><body>
 <style>
 .top{background:var(--floor);color:#fff;padding-top:16px}
-.top :is(button,select){background:#ffffff1f;border-color:#ffffff4d;color:#fff}.top option{color:#101a2b;background:#fff}
+.top :is(button,select):not(:where(.prg *)){background:#ffffff1f;border-color:#ffffff4d;color:#fff}.top option:not(:where(.prg *)){color:#101a2b;background:#fff}
 .hd{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 .hd h1{font-size:clamp(28px,5vw,40px)}
-.view{position:relative;max-width:1400px;margin:auto}
-#cv{display:block;width:100%;height:clamp(290px,54vh,600px);cursor:pointer}
-.zoom{position:absolute;right:12px;top:8px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:20px}
-.zoom #vista{font-size:14px}
-@media(max-width:600px){#cv{height:clamp(290px,45vh,420px)}.zoom{grid-auto-flow:column}}
-#msg{position:absolute;left:16px;top:10px;right:76px;margin:0;font-size:15px;pointer-events:none}
-@media(max-width:600px){#msg{right:170px;line-height:1.3}}
-.pal{display:flex;gap:8px;overflow-x:auto;padding-block:8px 14px}
-.pal button{flex:none;width:86px;padding:4px 2px 6px;font-size:14px;line-height:1.1;display:grid;justify-items:center;gap:2px}
+.taller{display:flex;align-items:stretch;margin-block:10px 12px;--alto:clamp(320px,52vh,460px)}
+.view{position:relative;flex:1;height:var(--alto)}
+#cv{display:block;width:100%;height:100%;cursor:pointer}#cv.mano{cursor:grab}#cv.mano:active{cursor:grabbing}
+.zoom{position:absolute;right:10px;bottom:8px;display:flex;gap:6px}.zoom button{width:44px;padding:0;font-size:20px;background:#17448c!important}
+.zoom #vista{font-size:14px}.zoom svg{display:block;margin:auto}
+#msg{position:absolute;left:12px;top:0;right:12px;margin:0;font-size:15px;line-height:1.3;pointer-events:none;text-shadow:0 1px 3px #0c2450}
+.pal{flex:none;width:86px;height:var(--alto);overflow-y:auto;overscroll-behavior:contain;padding:0 6px 0 8px;display:grid;grid-template-columns:1fr;align-content:start;grid-auto-rows:max-content;gap:6px;scrollbar-width:thin;scrollbar-color:#ffffff66 transparent}
+.pal button{min-height:72px;padding:4px 0 6px;font-size:13px;line-height:1.1;display:grid;justify-items:center;gap:2px}
+@media(min-width:860px){.taller{--alto:clamp(440px,calc(100vh - 250px),900px)}.pal{width:204px;padding:0 8px 0 14px;grid-template-columns:1fr 1fr}.pal button{font-size:14px}}
 .pal button[aria-pressed=true]{background:var(--y);color:#101a2b;border-color:var(--y);font-weight:600}
 .pal canvas{width:60px;height:44px}
-.top:not(.ed) :is(.pal,.tam){display:none}.tam{display:flex;flex-wrap:wrap;gap:8px 24px;padding-bottom:14px}.tam>div{display:flex;align-items:center;gap:8px}.tam button{width:44px;padding:0;font-size:20px}.tam output{min-width:24px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.top:not(.ed) .run{padding-top:8px}.top #editar[aria-pressed=true]{background:#fff;color:#1b4fa0;border-color:#fff;font-weight:600}
+.top:not(.ed) :is(.pal,.tam){display:none}.tam{display:flex;flex-wrap:wrap;gap:8px 24px;padding-bottom:14px}.tam>div{display:flex;align-items:center;gap:8px}.tam button{width:44px;padding:0;font-size:20px}.tam output{min-width:24px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.top:not(.ed) .run{padding-top:8px}.top :is(#editar,#irprog)[aria-pressed=true]{background:#fff;color:#1b4fa0;border-color:#fff;font-weight:600}
 .run{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px}
 .top #play{background:var(--y);color:#101a2b;border-color:var(--y);font-weight:600;min-width:112px}
 .seg{display:flex}.seg button{border-radius:0;padding:0 12px;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
 .top .seg [aria-pressed=true]{background:#fff;color:#1b4fa0;font-weight:600}
-@media(min-width:860px){.pal{flex-wrap:wrap}}
 </style>
 <div class="top" id="top">
  <div class="w hd"><h1>Simulador de procesos</h1>
   <select id="preset" aria-label="Cargar un ejemplo"><option value="">Cargar ejemplo…</option><option value="pro">Mecanizado con programa de control</option><option value="mec">Mecanizado con cuello de botella</option><option value="mon">Montaje de dos piezas</option><option value="cla">Clasificación por tipo</option><option value="tod">Línea completa con todos los procesos</option><option value="rob">Robot entre dos cintas</option><option value="par">Dos máquinas en paralelo</option><option value="nul">Planta vacía</option></select></div>
+ <div class="taller">
+ <div class="pal" id="pal" role="group" aria-label="Equipos"></div>
  <div class="view"><canvas id="cv" aria-label="Plano de la planta. Toca una casilla para seleccionar o colocar un equipo."></canvas><p id="msg" aria-live="polite"></p>
-  <div class="zoom"><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button><button id="vista" aria-label="Cambiar entre vista 3D y planta">2D</button></div></div>
+  <div class="zoom"><button id="centrar" aria-label="Centrar la planta"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="5.5"/><path d="M11 1.5v4M11 16.5v4M1.5 11h4M16.5 11h4"/></svg></button><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button><button id="vista" aria-label="Cambiar entre vista 3D y planta">2D</button></div></div>
+ <section class="prg" id="prog" aria-label="Programa de control"><div class="ph"><h2>Programa</h2><button id="cierra" aria-label="Cerrar el programa">×</button></div>
+  <div class="bt"><button class="pri" id="nueva">Añadir regla</button><button id="sw" aria-pressed="false">Interruptor: apagado</button><button id="pon">Apagar programa</button></div>
+  <div id="reglas"></div>
+  <p class="note">Las reglas leen los sensores y deciden qué equipos se arrancan o se paran, como en un autómata (PLC). Lo verde es lo que se cumple ahora. Un equipo sin reglas está siempre en marcha.</p></section>
+ </div>
  <div class="w">
-  <div class="pal" id="pal" role="group" aria-label="Equipos"></div>
   <div class="tam" role="group" aria-label="Tamaño de la cuadrícula"><div>Columnas <button id="menosW" aria-label="Quitar una columna">−</button><output id="nW">12</output><button id="masW" aria-label="Añadir una columna">+</button></div><div>Filas <button id="menosH" aria-label="Quitar una fila">−</button><output id="nH">8</output><button id="masH" aria-label="Añadir una fila">+</button></div></div>
-  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog">Programa</button></div>
+  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog" aria-pressed="false" aria-controls="prog">Programa</button></div>
  </div>
 </div>
 <style>
@@ -73,18 +78,20 @@ button:disabled{opacity:.45}
   <div class="kpi" id="kpi"></div><p class="note" id="since"></p><p id="diag"></p><div id="sts"></div></section>
 </div>
 <style>
-.prg{border-top:1px solid var(--line);padding-block:28px 32px}
-.rg{border-top:1px solid var(--line);padding:16px 0}.rg>p{margin:0;font-weight:500;font-size:17px;max-width:75ch}
-.kop{overflow-x:auto;margin-top:10px}.kop svg{display:block}.kop text{font:500 14px Barlow,sans-serif;fill:var(--ink);text-anchor:middle}
+.prg{display:none;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 20px;scrollbar-width:thin}
+.conprog .prg{display:block}.ph{display:flex;align-items:center;justify-content:space-between}.ph button{width:44px;padding:0;font-size:24px}.prg .bt{margin-top:10px}.prg .bt button{padding:0 11px;font-size:15px}#reglas{margin-top:14px}
+@media(min-width:860px){.prg{flex:none;width:clamp(330px,31vw,420px);height:var(--alto);border-radius:8px 0 0 8px}}
+@media(max-width:600px){.tam{gap:8px 14px}.tam>div{gap:4px}.tam button{width:42px}}
+@media(max-width:859px){.prg{position:fixed;inset:0 0 0 auto;width:min(90vw,420px);z-index:9;box-shadow:-6px 0 30px #0009}}
+.rg{border-top:1px solid var(--line);padding:16px 0}.rg>p{margin:0;font-weight:500;font-size:16px;line-height:1.4}
+.kop{overflow-x:auto;margin-top:10px}.kop svg{display:block;max-width:100%;min-width:290px;height:auto}
+.kop text{font:500 13px Barlow,sans-serif;fill:var(--ink);text-anchor:middle}
 .cn{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px;margin-top:12px;align-items:end}.cn label{font-size:15px;color:var(--soft)}
 .cn :is(select,input){display:block;width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);padding:0 10px;font-size:16px}
 .ed h3{font-size:16px;margin:18px 0 0}
 #sw[aria-pressed=true]{background:var(--bad);color:#fff;border-color:var(--bad)}
 </style>
-<section class="prg" id="prog"><div class="w"><h2>Programa de control</h2>
- <p class="note" style="max-width:75ch">Las reglas leen los sensores de los equipos y deciden cuáles se arrancan o se paran, como en un autómata (PLC). En el esquema de contactos, lo verde es lo que se cumple ahora. Un equipo sin reglas está siempre en marcha.</p>
- <div class="bt"><button class="pri" id="nueva">Añadir regla</button><button id="sw" aria-pressed="false">Interruptor: apagado</button><button id="pon">Apagar programa</button></div>
- <div id="reglas" style="margin-top:16px"></div></div></section>
+
 <style>
 .cmp{border-top:1px solid var(--line);padding-block:28px 40px}
 .r{margin-top:18px}.r p{margin:0;display:flex;justify-content:space-between;gap:12px}.r p b{font-size:22px;white-space:nowrap}
@@ -460,8 +467,12 @@ function setV(){V.iso=iso;const f=V.f||[0,0,W,H];let s;
  if(iso){s=Math.min((VW-20)/((f[2]-f[0])+(f[3]-f[1])),(VH-70)/(((f[2]-f[0])+(f[3]-f[1]))*.56));}
  else s=Math.min((VW-20)/(f[2]-f[0]),(VH-56)/(f[3]-f[1]));
  V.s=s*zoom;V.ox=V.oy=0;const m=pr(V,(f[0]+f[2])/2,(f[1]+f[3])/2);V.ox=VW/2-m[0]+pan[0];V.oy=VH/2+14-m[1]+pan[1]}
+// centro de la vista en el lienzo; acerca o aleja dejando fijo el punto (px,py)
+const centro=()=>[VW/2,VH/2+14];
+function limita(){const f=V.f||[0,0,W,H],w=f[2]-f[0],h=f[3]-f[1],s=V.s||1,mx=(iso?(w+h)/2:w/2)*s+VW/2-70,my=(iso?(w+h)*.28:h/2)*s+VH/2-70;pan=[Math.max(-mx,Math.min(mx,pan[0])),Math.max(-my,Math.min(my,pan[1]))]}
+function acerca(k,px,py){const[cx,cy]=centro(),z=Math.min(7,Math.max(.4,zoom*k)),q=z/zoom,a=px-cx,b=py-cy;zoom=z;pan=[a-(a-pan[0])*q,b-(b-pan[1])*q];setV();limita();touch()}
 function fit(){const c=S.lista;V.f=c.length&&!edit?[Math.min(...c.map(a=>a.x)),Math.max(0,Math.min(...c.map(a=>a.y))-1),Math.max(...c.map(a=>a.x))+1,Math.min(H,Math.max(...c.map(a=>a.y))+2)]:[0,0,W,H];zoom=1;pan=[0,0];touch()}
-const touch=()=>cv.style.touchAction=tool=='sel'&&zoom<=1&&!edit?'pan-y':'none';
+const touch=()=>{cv.style.touchAction=tool=='sel'&&zoom==1&&!edit?'pan-y':'none';cv.classList.toggle('mano',tool=='sel')};
 function draw(){const g=g0,r=Math.min(2,devicePixelRatio||1);if(cv.clientWidth!=VW||cv.clientHeight!=VH||cv.width!=Math.round(VW*r)){VW=cv.clientWidth;VH=cv.clientHeight;cv.width=Math.round(VW*r);cv.height=Math.round(VH*r)}
  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,VW,VH);setV();const v=V;
  poly(g,v,[[0,0],[W,0],[W,H],[0,H]],'#ffffff12','#ffd21f',Math.max(2,v.s*.1));
@@ -486,7 +497,7 @@ function verTam(){for(const k of['W','H']){const n=k=='W'?W:H;$('n'+k).textConte
 // al reducir se quita el borde libre: primero el último y, si está ocupado, el primero
 function tamano(k,d){const n=(k=='W'?W:H)+d,e=k=='W'?'x':'y',fin=S.lista.some(c=>c[e]>=n),ini=S.lista.some(c=>c[e]==0);if(n<TAM[k][0]||n>TAM[k][1])return;
  if(d<0&&fin&&ini){$('msg').textContent=`No se puede quitar: hay equipos en la primera y en la última ${k=='W'?'columna':'fila'}. Muévelos antes`;return}
- mark();if(d<0&&fin)S.corre(k=='W'?-1:0,k=='W'?0:-1);if(k=='W')W=n;else H=n;setTool(tool);fit();insp();drawProg();persist();verTam();verUndo()}
+ mark();if(d<0&&fin)S.corre(k=='W'?-1:0,k=='W'?0:-1);if(k=='W')W=n;else H=n;{const v=[zoom,pan];setTool(tool);fit();[zoom,pan]=v;touch()}insp();drawProg();persist();verTam();verUndo()}
 for(const k of['W','H']){$('mas'+k).onclick=()=>tamano(k,1);$('menos'+k).onclick=()=>tamano(k,-1)}
 // --- paleta
 function fantasma(g,v){const c=ptr?.m;if(!c||!ptr.mv||!ptr.a)return;const[x,y]=ptr.a,ok=libre(x,y)||x==c.x&&y==c.y;poly(g,v,[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],ok?'#35d07f77':'#dc323877',ok?'#35d07f':'#ff6b70',3);
@@ -497,8 +508,7 @@ function icons(){for(const b of $('pal').children){const g=b.firstChild.getConte
  if(K[k]){const c=mkCell(k,0,0,0);if(k=='pulmon')c.it=Array(6).fill({});if(k=='salida')c.pz=Array(7).fill({});const v={iso:true,s:40,ox:60,oy:k=='salida'||k=='cinta'||k=='desvio'?26:39};if(k=='pulmon'){box(g,v,.5,.5,.94,.94,0,.16,'#2c3647');box(g,v,.5,.5,.76,.76,.16,.5,'#ffb52e')}else{if(PROC[k]){v.s=30;v.oy=52;c.it=[{}];if(k=='corte')c.it=[{}];if(k!='control'){c.busy=true;c.tot=1;c.rem=k=='prensa'?.8:.5;c.s='trabajo'}else c.res={t:0}}if(k=='envasado'){v.s=33;v.oy=45;c.out={caja:true}}if(k=='taladro'){v.s=30;v.oy=52;c.it=[{}]}if(k=='robot'){v.s=34;v.oy=46;c.ang=-.5}cell(g,v,c,0);if(k=='robot')brazo(g,v,c,.72)}}
  else{g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.strokeStyle=k==tool?'#101a2b':'#fff';g.beginPath();if(k=='sel'){g.moveTo(46,18);g.lineTo(46,66);g.lineTo(58,55);g.lineTo(76,55);g.closePath()}else{g.moveTo(42,26);g.lineTo(78,62);g.moveTo(78,26);g.lineTo(42,62)}g.stroke()}}}
 function setTool(k){tool=k;elige=null;mover=false;for(const b of $('pal').children)b.setAttribute('aria-pressed',b.dataset.k==k);icons();touch();
- $('msg').textContent=k=='sel'?(edit?'Arrastra un equipo para moverlo':''):k=='borrar'?'Toca un equipo para quitarlo':k=='cinta'?'Arrastra por las casillas para tender la cinta':'Toca una casilla libre para colocar: '+K[k].n.toLowerCase();
- if(k!='sel'&&zoom==1){V.f=[0,0,W,H];pan=[0,0]}}
+ $('msg').textContent=k=='sel'?(edit?'Arrastra un equipo para moverlo, o el fondo para mover la planta':''):k=='borrar'?'Toca un equipo para quitarlo':k=='cinta'?'Arrastra por las casillas para tender la cinta':'Toca una casilla libre para colocar: '+K[k].n.toLowerCase();}
 function setEdit(v){edit=v;$('top').classList.toggle('ed',v);$('editar').setAttribute('aria-pressed',v);$('editar').textContent=v?'Terminar edición':'Editar planta';setTool('sel');fit();verUndo();insp()}
 $('editar').onclick=()=>setEdit(!edit);
 $('pal').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.k==tool?'sel':b.dataset.k)};
@@ -514,36 +524,50 @@ let ptr=null;
 const libre=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!S.at(x,y);
 function mueve(c,x,y){if(!libre(x,y)){$('msg').textContent=x>=0&&y>=0&&x<W&&y<H?'Esa casilla está ocupada. Suéltalo en una libre':'Suéltalo dentro de la planta';return false}
  mark();S.move(c,x,y);sel=c;edited();insp();return true}
-cv.onpointerdown=e=>{if(ptr)return;ptr={id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],h:tool=='sel'||tool=='borrar'?hitTall(e):hit(e),mv:false};
+// dos dedos: mover y ampliar a la vez, con cualquier herramienta
+const dedos=new Map();let pinza=null;
+const medio=()=>{const r=cv.getBoundingClientRect(),[a,b]=[...dedos.values()];return{x:(a[0]+b[0])/2-r.left,y:(a[1]+b[1])/2-r.top,d:Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))}};
+const gira=(c,d)=>{if(!ptr.log.some(l=>l[0]==c))ptr.log.push([c,c.d]);c.d=d},tiende=(x,y,d)=>{const c=place('cinta',x,y,d);ptr.log.push([c,null]);return c};
+const deshazTrazo=()=>{for(const[c,d]of(ptr?.log||[]).reverse())if(d==null)S.del(c.x,c.y);else c.d=d;ptr=null};
+cv.oncontextmenu=e=>{if(edit)e.preventDefault()};
+// con un dedo se sigue pudiendo desplazar la página; con dos, el gesto es siempre del plano
+for(const n of['touchstart','touchmove'])cv.addEventListener(n,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();acerca(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.002),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+cv.onpointerdown=e=>{dedos.set(e.pointerId,[e.clientX,e.clientY]);if(edit||e.pointerType=='mouse')try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(dedos.size==2){deshazTrazo();pinza=medio();return}if(ptr||pinza)return;
+ if(e.button>0){ptr={id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],mv:true,fondo:true,log:[]};return}
+ ptr={log:[],id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],h:tool=='sel'||tool=='borrar'?hitTall(e):hit(e),mv:false};
  if(tool=='sel'&&edit&&ptr.h&&!elige&&!mover){const c=S.at(...ptr.h);if(c){ptr.m=c;ptr.g0=suelo(e)}}
  if(tool!='sel'||ptr.m)try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(tool=='cinta'&&ptr.h){ptr.snap=JSON.stringify(full());ptr.c=S.at(...ptr.h);if(!ptr.c){ptr.c=place('cinta',...ptr.h,ldir);ptr.ch=true}ptr.cell=ptr.h}};
-cv.onpointermove=e=>{if(!ptr||e.pointerId!=ptr.id)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;if(Math.hypot(dx,dy)>8)ptr.mv=true;
+ if(tool=='cinta'&&ptr.h){ptr.snap=JSON.stringify(full());ptr.c=S.at(...ptr.h);if(!ptr.c){ptr.c=tiende(...ptr.h,ldir);ptr.ch=true}ptr.cell=ptr.h}};
+cv.onpointermove=e=>{if(dedos.has(e.pointerId))dedos.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinza){if(dedos.size<2)return;const m=medio(),k=m.d/pinza.d;pan=[pan[0]+m.x-pinza.x,pan[1]+m.y-pinza.y];acerca(k,m.x,m.y);pinza=m;return}
+ if(!ptr||e.pointerId!=ptr.id)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;if(Math.hypot(dx,dy)>8)ptr.mv=true;
  if(ptr.m){if(ptr.mv){const q=suelo(e);ptr.a=[ptr.m.x+Math.round(q[0]-ptr.g0[0]),ptr.m.y+Math.round(q[1]-ptr.g0[1])]}return}
- if(tool=='sel'){if(zoom>1&&ptr.mv)pan=[ptr.pan[0]+dx,ptr.pan[1]+dy];return}
- if(tool!='cinta'||!ptr.cell)return;const h=hit(e);if(!h)return;
+ if(ptr.fondo||tool!='cinta'){if(ptr.mv&&(edit||zoom!=1||e.pointerType=='mouse')){pan=[ptr.pan[0]+dx,ptr.pan[1]+dy];limita()}return}
+ if(!ptr.cell)return;const h=hit(e);if(!h)return;
  while(ptr.cell&&(ptr.cell[0]!=h[0]||ptr.cell[1]!=h[1])){const[x,y]=ptr.cell,ax=Math.abs(h[0]-x),ay=Math.abs(h[1]-y),d=ax>=ay?(h[0]>x?0:2):(h[1]>y?1:3),nx=x+DX[d],ny=y+DY[d];
-  const n0=S.at(nx,ny);if(ptr.c&&ptr.c.k!='salida'){ptr.c.d=d;ptr.ch=true}ldir=d;
+  const n0=S.at(nx,ny);if(ptr.c&&ptr.c.k!='salida'){gira(ptr.c,d);ptr.ch=true}ldir=d;
   if(n0&&n0.k!='cinta'){ptr.cell=null;break}
-  ptr.c=n0||place('cinta',nx,ny,d);ptr.c.d=d;ptr.cell=[nx,ny];ptr.ch=true}};
-cv.onpointerup=e=>{if(!ptr||e.pointerId!=ptr.id)return;const p=ptr;ptr=null;
+  ptr.c=n0||tiende(nx,ny,d);gira(ptr.c,d);ptr.cell=[nx,ny];ptr.ch=true}};
+cv.onpointerup=e=>{dedos.delete(e.pointerId);if(pinza){if(!dedos.size)pinza=null;return}if(!ptr||e.pointerId!=ptr.id)return;const p=ptr;ptr=null;if(p.fondo)return;
  if(tool=='cinta'){if(p.ch){hist.push(p.snap);edited()}if(!p.mv&&p.c){sel=p.c;insp()}return}
  if(p.m&&p.mv){if(p.a&&S.at(p.m.x,p.m.y)==p.m&&(p.a[0]!=p.m.x||p.a[1]!=p.m.y)&&mueve(p.m,...p.a))setTool('sel');return}
- if(p.mv&&tool=='sel')return;if(!p.h){if(tool=='sel'){sel=null;insp()}return}
+ if(p.mv)return;if(!p.h){if(tool=='sel'){sel=null;insp()}return}
  if(mover&&sel){const h=hit(e);if(h&&mueve(sel,...h))setTool('sel');return}
  const c=S.at(...p.h);
  if(elige&&sel?.k=='robot'){if(c&&puede(sel,c,elige)){mark();ponRobot(elige,c.x+','+c.y);setTool('sel');edited();insp()}else $('msg').textContent='Ahí no puede. Toca una de las casillas marcadas en amarillo';return}
  if(tool=='borrar'){if(c){mark();S.del(...p.h);if(sel==c)sel=null;edited();insp()}return}
  if(c||tool=='sel'){sel=c||null;insp();return}
  mark();sel=place(tool,...p.h,0);edited();insp()};
-cv.onpointercancel=()=>{if(ptr?.ch){hist.push(ptr.snap);edited()}ptr=null};
+cv.onpointercancel=e=>{dedos.delete(e.pointerId);if(!dedos.size)pinza=null;if(ptr?.ch){hist.push(ptr.snap);edited()}ptr=null};
 
 // --- panel de ajustes
 const ponRobot=(z,v)=>{const o=z=='de'?'a':'de';sel.p[z]=v;if(v&&sel.p[o]==v)sel.p[o]=''};
 const pales=c=>{const n=c.pz.length,l=n>=c.p.pale,q=(c.cnt-(l?0:n))/c.p.pale;return`${nf(c.cnt)} ${c.cnt==1?'paquete':'paquetes'} en total: ${nf(q)} ${q==1?'palé completo':'palés completos'} y ${l?0:n} en el que se está llenando. Al llenarse un palé, el siguiente paquete empieza otro.`};
 const mision=c=>!c.p.de||!c.p.a?'Elige de dónde coge las piezas y dónde las deja. Llega hasta dos casillas de distancia.':`${{todas:'Coge todas las piezas',A:'Coge las piezas de tipo A',B:'Coge las piezas de tipo B',ok:'Coge las piezas buenas',mal:'Coge las piezas defectuosas'}[c.p.que]} de ${tag(c.p.de)} y las deja en ${tag(c.p.a)}${S.exits(S.cells.get(c.p.de)).some(d=>S.valid(S.cells.get(c.p.de),d))?'. Las que no coja siguen su camino.':'.'}`;
 function insp(){const c=sel,el=$('insp');if(elige||mover)setTool('sel');
- if(!c){el.innerHTML=`<h2>${S.lista.length?'Toca un equipo para '+(edit?'editarlo':'ajustarlo'):edit?'Empieza por una entrada':'La planta está vacía'}</h2><p class="note">${edit?`Coloca los equipos con la barra de equipos de arriba y únelos arrastrando con «Cinta». La flecha de cada uno indica por dónde salen las piezas. Un círculo rojo con «!» avisa de que una salida no llega a ningún sitio. Para mover un equipo, elige «Seleccionar» y arrástralo a una casilla libre.`:'Aquí puedes cambiar cómo trabaja cada equipo (tiempos, velocidades, averías) y programar su arranque o paro. Para añadir, mover, girar o eliminar equipos, pulsa «Editar planta».'}</p>`;return}
+ if(!c){el.innerHTML=`<h2>${S.lista.length?'Toca un equipo para '+(edit?'editarlo':'ajustarlo'):edit?'Empieza por una entrada':'La planta está vacía'}</h2><p class="note">${edit?`Coloca los equipos con la barra de la izquierda y únelos arrastrando con «Cinta». La flecha de cada uno indica por dónde salen las piezas. Un círculo rojo con «!» avisa de que una salida no llega a ningún sitio. Para mover un equipo, elige «Seleccionar» y arrástralo a una casilla libre. Para mover toda la planta, arrastra el fondo; con dos dedos o con la rueda del ratón la acercas y la alejas.`:'Aquí puedes cambiar cómo trabaja cada equipo (tiempos, velocidades, averías) y programar su arranque o paro. Para añadir, mover, girar o eliminar equipos, pulsa «Editar planta».'}</p>`;return}
  const fmt=(d,v)=>nf(+v,d[3]<1?1:0)+(d[4]?' '+d[4]:'');
  el.innerHTML=`<h2>${esc(c.n)}</h2><p class="note">Casilla ${COL[c.x]}${c.y+1}</p>${c.k=='robot'?`<p id="mision" style="margin:8px 0 0">${esc(mision(c))}</p>`:c.k=='salida'?`<p id="pales" style="margin:8px 0 0">${pales(c)}</p>`:''}${edit?`<div class="f"><label for="p-n">Nombre</label><input type="text" id="p-n" maxlength="24" value="${esc(c.n)}"></div>`:''}`+
  Object.entries(K[c.k].p).map(([a,d])=>d[1]=='cel'?`<div class="f"><label for="p-${a}">${d[0]}</label><select id="p-${a}">${opt('','Sin elegir',c.p[a])+eqs(o=>puede(c,o,a)).map(k=>opt(k,tag(k)+(tag(k).endsWith(casilla(k))?'':' ('+casilla(k)+')'),c.p[a])).join('')}</select></div><div class="bt" style="margin-top:8px"><button data-el="${a}">Elegir en el plano</button></div>`:typeof d[1]=='object'?`<div class="f"><label for="p-${a}">${d[0]}</label><select id="p-${a}">${Object.entries(d[1]).map(([v,t])=>`<option value="${v}"${v==c.p[a]?' selected':''}>${t}</option>`).join('')}</select></div>`
@@ -580,8 +604,8 @@ const kind=k=>k=='sw'?'sw':S.cells.get(k)?.k;
 const frase=q=>(NUM[q.m]?`${tag(q.c)} ${q.m=='cnt'?'ha contado':'tiene'} ${q.v} ${q.v==1?'pieza':'piezas'} o ${q.op=='<='?'menos':'más'}`:`${tag(q.c)} ${+q.v?'está':'no está'} ${TX[q.m]}`)+(q.t?` durante ${nf(q.t)} s`:'');
 const regla=q=>`Si ${frase(q.a)}${q.b?` ${q.j} ${frase(q.b)}`:''}, ${q.haz=='marcha'?'arranca':'para'} ${tag(q.eq)}${q.fin?` hasta que ${frase(q.fin).replace(' tiene ',' tenga ').replace(' ha contado ',' haya contado ').replace(' está ',' esté ')}`:q.haz=='marcha'?'. Si no, queda en paro':' mientras se cumpla'}.`;
 // esquema de contactos (KOP): (a·b + enclavamiento)·/fin -> bobina
-function kop(q,e){const cw=124,x0=12,ser=q.b&&q.j=='y',par=q.b&&q.j=='o',n=1+(ser?1:0),cols=n+(q.fin?1:0),w=x0*2+cols*cw+130,rows=1+(par?1:0)+(q.fin?1:0),h=rows*78+18;
- const on='var(--ok)',no='var(--soft)',cut=t=>esc(t.length>15?t.slice(0,14)+'…':t);let o='';
+function kop(q,e){const cw=104,x0=12,ser=q.b&&q.j=='y',par=q.b&&q.j=='o',n=1+(ser?1:0),cols=n+(q.fin?1:0),w=x0*2+cols*cw+112,rows=1+(par?1:0)+(q.fin?1:0),h=rows*78+18;
+ const on='var(--ok)',no='var(--soft)',cut=t=>esc(t.length>14?t.slice(0,13)+'…':t);let o='';
  const ln=(x,y,X,Y,a)=>o+=`<path d="M${x} ${y}L${X} ${Y}" stroke="${a?on:no}" stroke-width="${a?4:2}" fill="none"/>`;
  const con=(x,X,y,t1,t2,nc,ok,inn)=>{const m=(x+X)/2;ln(x,y,m-9,y,inn);ln(m+9,y,X,y,inn&&ok);ln(m-9,y-13,m-9,y+13,ok);ln(m+9,y-13,m+9,y+13,ok);if(nc)ln(m-13,y+13,m+13,y-13,ok);o+=`<text x="${m}" y="${y-20}">${cut(t1)}</text><text x="${m}" y="${y+30}" style="font-weight:600">${esc(t2)}</text>`};
  const sh=z=>(NUM[z.m]?`${z.op=='<='?'≤':'≥'} ${z.v} pzas`:{averia:'avería',trabajo:'trabajando',espera:'esperando',bloqueo:'bloqueo',parada:'en paro',on:'encendido'}[z.m])+(z.t?`, ${nf(z.t)} s`:'');
@@ -592,7 +616,7 @@ function kop(q,e){const cw=124,x0=12,ser=q.b&&q.j=='y',par=q.b&&q.j=='o',n=1+(se
  const si=ser?v[0]&&v[1]:par?v[0]||v[1]:v[0];let x=X,p=si;
  if(q.fin){const y0=yy;yy+=78;con(x0,X,yy,'Memoria','ya activada',false,act,S.on);ln(X,y0,X,yy,act);if(par&&act)ln(X,y,X,yy,true);p=si||act;con(X,X+cw,y,tag(q.fin.c),sh(q.fin),!nc(q.fin),!v[2],p);x=X+cw;p=p&&!v[2]}
  ln(x,y,x+44,y,p);const cx=x+62;o+=`<circle cx="${cx}" cy="${y}" r="17" fill="${act?on:'none'}" stroke="${act?on:no}" stroke-width="3"/><text x="${cx}" y="${y-25}">${cut(tag(q.eq))}</text><text x="${cx}" y="${y+36}" style="font-weight:600">${q.haz=='marcha'?'MARCHA':'PARO'}</text>`;ln(cx+18,y,w-x0,y,act);
- return`<svg width="${w}" height="${h}" role="img" aria-label="Esquema de contactos de la regla"><path d="M${x0} 8V${h-8}M${w-x0} 8V${h-8}" stroke="var(--ink)" stroke-width="4"/>${o}</svg>`}
+ return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Esquema de contactos de la regla"><path d="M${x0} 8V${h-8}M${w-x0} 8V${h-8}" stroke="var(--ink)" stroke-width="4"/>${o}</svg>`}
 const opt=(v,t,s)=>`<option value="${esc(v)}"${String(v)==String(s)?' selected':''}>${esc(t)}</option>`;
 const eqs=f=>S.lista.filter(f).sort((a,b)=>(a.k=='cinta')-(b.k=='cinta')||a.x-b.x||a.y-b.y).map(c=>c.x+','+c.y);
 const sel1=(id,l,o)=>`<label for="${id}">${l}<select id="${id}">${o}</select></label>`,num1=(id,l,v,m)=>`<label for="${id}">${l}<input type="number" inputmode="numeric" id="${id}" min="0" max="${m}" value="${v}"></label>`;
@@ -604,9 +628,14 @@ function drawProg(){const f=document.activeElement?.id;$('reglas').innerHTML=S.p
  $('nueva').disabled=!S.lista.some(c=>c.k!='salida')||S.prog.length>=30;$('pon').textContent=S.on?'Apagar programa':'Encender programa';$('pon').disabled=!S.prog.length;liveProg();if(f?.startsWith('g-'))$(f)?.focus()}
 function liveProg(){if(sel?.k=='salida'&&$('pales'))$('pales').textContent=pales(sel);const b=$('sw');b.setAttribute('aria-pressed',S.sw);b.textContent='Interruptor: '+(S.sw?'encendido':'apagado');document.querySelectorAll('.kop').forEach((el,i)=>{if(S.prog[i]&&S.rt[i])el.innerHTML=kop(S.prog[i],S.rt[i])})}
 const defc=k=>{const m=MED[kind(k)][0];return{c:k,m,op:'>=',v:m=='piezas'?5:1,t:0}};
-function nueva(eq){mark();const p=S.lista.find(c=>c.k=='pulmon')||S.lista.find(c=>c.k=='maquina');eq=eq||(S.lista.find(c=>c.k=='fuente')||S.lista.find(c=>c.k!='salida'));if(typeof eq!='string')eq=eq.x+','+eq.y;
- S.setProg([...S.prog,{a:defc(p?p.x+','+p.y:'sw'),b:null,j:'y',haz:'parar',eq,fin:null}]);abierta=S.prog.length-1;edited();$('reglas').lastElementChild.scrollIntoView({block:'start',behavior:still?'auto':'smooth'})}
-$('nueva').onclick=()=>nueva();$('irprog').onclick=()=>$('prog').scrollIntoView({behavior:still?'auto':'smooth'});
+const ancha=matchMedia('(min-width:860px)');
+function verProg(v,foco){$('top').classList.toggle('conprog',v);$('irprog').setAttribute('aria-pressed',v);if(ancha.matches)try{localStorage.setItem(KEY+'p',v?1:0)}catch(e){}if(foco)$(v?'cierra':'irprog').focus({preventScroll:true})}
+const progAbierto=()=>$('top').classList.contains('conprog');
+{let g=1;try{g=localStorage.getItem(KEY+'p')!=='0'}catch(e){}verProg(ancha.matches&&!!g);ancha.addEventListener('change',e=>{$('top').classList.toggle('conprog',e.matches);$('irprog').setAttribute('aria-pressed',e.matches)})}
+$('cierra').onclick=()=>verProg(false,true);
+function nueva(eq){mark();verProg(true);const p=S.lista.find(c=>c.k=='pulmon')||S.lista.find(c=>c.k=='maquina');eq=eq||(S.lista.find(c=>c.k=='fuente')||S.lista.find(c=>c.k!='salida'));if(typeof eq!='string')eq=eq.x+','+eq.y;
+ S.setProg([...S.prog,{a:defc(p?p.x+','+p.y:'sw'),b:null,j:'y',haz:'parar',eq,fin:null}]);abierta=S.prog.length-1;edited();$('reglas').lastElementChild.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})}
+$('nueva').onclick=()=>nueva();$('irprog').onclick=()=>verProg(!progAbierto(),true);
 $('sw').onclick=()=>{S.sw=!S.sw;liveProg()};$('pon').onclick=()=>{mark();S.on=!S.on;S.setProg(S.prog);edited()};
 $('reglas').onclick=e=>{const a=e.target.dataset?.a;if(!a)return;const i=+e.target.closest('.rg').dataset.i;if(a=='ed'){abierta=abierta==i?-1:i;drawProg()}else{mark();S.setProg(S.prog.filter((_,k)=>k!=i));abierta=-1;edited()}};
 $('reglas').onchange=e=>{const id=e.target.id,v=e.target.value;if(!id.startsWith('g-'))return;mark();const p=JSON.parse(JSON.stringify(S.prog)),q=p[abierta],[,z,k]=id.split('-');
@@ -628,13 +657,13 @@ $('vel').innerHTML=[1,5,20,60].map(v=>`<button data-v="${v}" aria-pressed="${v==
 $('vel').onclick=e=>{const v=+e.target.dataset?.v;if(v){speed=v;for(const b of $('vel').children)b.setAttribute('aria-pressed',b.dataset.v==v)}};
 $('reset').onclick=()=>{const v=[zoom,pan,V.f];load(full(),false);[zoom,pan,V.f]=v;touch()};
 const undo=()=>{if(!puedeUndo())return;const v=[zoom,pan,V.f];load(JSON.parse(hist.pop()),false);[zoom,pan,V.f]=v;touch();verUndo()};$('undo').onclick=undo;$('undo').disabled=true;
-$('mas').onclick=()=>{zoom=Math.min(7,zoom*1.35);touch()};
-$('menos').onclick=()=>{zoom=Math.max(1,zoom/1.35);if(zoom<1.05){zoom=1;pan=[0,0];V.f=[0,0,W,H]}touch()};
+$('mas').onclick=()=>acerca(1.35,...centro());$('centrar').onclick=()=>fit();
+$('menos').onclick=()=>acerca(1/1.35,...centro());
 $('vista').onclick=()=>{iso=!iso;pan=[0,0];$('vista').textContent=iso?'2D':'3D'};
 $('preset').onchange=e=>{const k=e.target.value;if(!k)return;mark();runs=[];lastLay=null;drawRuns();load(PRE[k]);if(k=='nul')setEdit(true);e.target.value='';setTool(k=='nul'?'fuente':'sel');if(!still)setPlay(true)};
 $('copiar').onclick=async()=>{const t=JSON.stringify(full());$('code').value=t;try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copiado.'}catch(e){$('code').select();$('cmsg').textContent='Selecciona el texto y cópialo.'}};
 $('cargar').onclick=()=>{try{const l=leer(JSON.parse($('code').value));mark();load(l);$('cmsg').textContent='Planta cargada.'}catch(e){$('cmsg').textContent='Ese texto no es una planta válida. La actual no ha cambiado.'}};
-addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}else if(e.key=='r'&&!e.ctrlKey&&!e.metaKey)turn();else if(e.key=='Delete')kill();else if(e.key=='Escape')setTool('sel')});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}else if(e.key=='r'&&!e.ctrlKey&&!e.metaKey)turn();else if(e.key=='Delete')kill();else if(e.key=='Escape'){if(!ancha.matches&&progAbierto())verProg(false,true);else setTool('sel')}});
 
 let last=0,acc=0,ls=0,lp=0;
 function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*speed;let n=0;while(acc>=DT&&n++<80){S.step();acc-=DT}if(n>80)acc=0}draw();if(play&&t-lp>150){lp=t;liveProg()}if(play&&t-ls>500){ls=t;stats()}requestAnimationFrame(frame)}
