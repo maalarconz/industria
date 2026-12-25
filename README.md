@@ -6,9 +6,10 @@ Simulador web de líneas de producción que funciona en el navegador, sin instal
 
 ## Qué hace
 
-- **Planta** de 12 × 8 casillas en vista 3D o 2D. Se colocan entradas, cintas, máquinas, taladrado (con el taladro que baja y sube), buffers (almacenes intermedios), puestos de montaje, inspecciones, desviadores, brazos robot y salidas; las cintas se tienden arrastrando.
+- **Planta** de 12 × 8 casillas en vista 3D o 2D. Se colocan entradas, cintas, máquinas, taladrado (con el taladro que baja y sube), envasado (la pieza sale en una caja), buffers (almacenes intermedios), puestos de montaje, inspecciones, desviadores, brazos robot y salidas; las cintas se tienden arrastrando.
 - **Brazo robot**: coge piezas de una casilla y las deja en otra, por ejemplo de una cinta a otra distinta. Se elige el origen, el destino, qué piezas coge (todas, tipo A, tipo B, buenas o defectuosas) y el tiempo de ida y vuelta. Llega a dos casillas de distancia.
 - **Salidas**: cada pieza que llega se ve como un paquete sobre el palé. Al llenarse, el siguiente paquete empieza otro palé.
+- **Modo edición**: con «Editar planta» se añaden, mueven (arrastrando), giran, renombran y eliminan equipos. Al moverlos conservan sus ajustes y sus reglas. Fuera de ese modo el trazado queda bloqueado y solo se ajusta, se programa y se ve funcionar.
 - **Ajustes de cada equipo**: tiempo por pieza, variación, averías, capacidad, velocidad, defectos.
 - **Programa de control**: reglas «si… entonces parar/arrancar… hasta que…» que leen sensores (piezas dentro, piezas contadas, avería, bloqueo, interruptor…), con segunda condición (y/o) y temporización. Cada regla se muestra como esquema de contactos (KOP) que se ilumina en directo.
 - **Resultados**: piezas por hora, piezas en curso, tiempo de paso, rechazo, estado de cada máquina y cuello de botella.
@@ -32,6 +33,7 @@ Abre `index.html` en el navegador o visita la demo. Los ejercicios por URL neces
 
 | Acción | Cómo |
 |---|---|
+| Mover un equipo (en modo edición) | Arrastrarlo, o botón «Mover» y tocar la casilla |
 | Girar el equipo seleccionado | Botón «Girar» o tecla R |
 | Eliminarlo | Botón «Eliminar» o tecla Supr |
 | Deshacer | Botón «Deshacer» o Ctrl+Z |
