@@ -7,7 +7,20 @@
    0,
    {
     "cada": 12,
-    "mezcla": 40
+    "tipos": [
+     {
+      "t": "A",
+      "f": "bloque",
+      "c": "ambar",
+      "w": 60
+     },
+     {
+      "t": "B",
+      "f": "cilindro",
+      "c": "turquesa",
+      "w": 40
+     }
+    ]
    }
   ],
   [
