@@ -6,7 +6,7 @@ Simulador web de líneas de producción que funciona en el navegador, sin instal
 
 ## Qué hace
 
-- **Planta** de 12 × 8 casillas en vista 3D o 2D. Se colocan entradas, cintas, máquinas, pulmones, puestos de montaje, inspecciones, desviadores y salidas; las cintas se tienden arrastrando.
+- **Planta** de 12 × 8 casillas en vista 3D o 2D. Se colocan entradas, cintas, máquinas, buffers (almacenes intermedios), puestos de montaje, inspecciones, desviadores y salidas; las cintas se tienden arrastrando.
 - **Ajustes de cada equipo**: tiempo por pieza, variación, averías, capacidad, velocidad, defectos.
 - **Programa de control**: reglas «si… entonces parar/arrancar… hasta que…» que leen sensores (piezas dentro, piezas contadas, avería, bloqueo, interruptor…), con segunda condición (y/o) y temporización. Cada regla se muestra como esquema de contactos (KOP) que se ilumina en directo.
 - **Resultados**: piezas por hora, piezas en curso, tiempo de paso, rechazo, estado de cada máquina y cuello de botella.
@@ -14,7 +14,7 @@ Simulador web de líneas de producción que funciona en el navegador, sin instal
 
 ## Lógica del programa
 
-Una regla está activa si `(A y/o B, o ya estaba activa) y no FIN`; sin condición de fin, solo mientras se cumpla `A y/o B`. Un equipo se para si alguna regla de paro está activa. Si tiene reglas de arranque, solo funciona cuando alguna de ellas está activa. Un pulmón parado sigue admitiendo piezas, pero no las suelta.
+Una regla está activa si `(A y/o B, o ya estaba activa) y no FIN`; sin condición de fin, solo mientras se cumpla `A y/o B`. Un equipo se para si alguna regla de paro está activa. Si tiene reglas de arranque, solo funciona cuando alguna de ellas está activa. Un buffer parado sigue admitiendo piezas, pero no las suelta.
 
 ## Modelo
 

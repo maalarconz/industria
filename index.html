@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulador de procesos industriales</title>
-<meta name="claude:search" content="Simulador de procesos industriales en español: una planta en vista isométrica sobre suelo azul donde se colocan entradas, cintas, máquinas, pulmones, montaje, inspección y desviadores. La persona ajusta tiempos y averías, pone en marcha la línea y ve piezas por hora, cuello de botella y comparación de turnos de 8 horas. Incluye reglas de control con sensores y esquema de contactos tipo PLC. Simulador de fábrica, línea de producción, eventos discretos, factory simulator.">
+<meta name="claude:search" content="Simulador de procesos industriales en español: una planta en vista isométrica sobre suelo azul donde se colocan entradas, cintas, máquinas, buffers, montaje, inspección y desviadores. La persona ajusta tiempos y averías, pone en marcha la línea y ve piezas por hora, cuello de botella y comparación de turnos de 8 horas. Incluye reglas de control con sensores y esquema de contactos tipo PLC. Simulador de fábrica, línea de producción, eventos discretos, factory simulator.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--floor:light-dark(#1b4fa0,#102c5e);--bg:light-dark(#fff,#0d1626);--ink:light-dark(#101a2b,#eef3fb);--soft:light-dark(#526079,#a5b4cc);--line:light-dark(#d5dbe6,#2a3a55);--field:light-dark(#f2f4f8,#18253b);--act:light-dark(#1b4fa0,#8db8ff);--y:#ffd21f;--ok:#25a862;--wait:light-dark(#b9c2d0,#55657f);--blk:#ff8a1f;--bad:#dc3238;--stop:light-dark(#3d4a63,#8c9bb5)}
@@ -107,7 +107,7 @@ const K={
  fuente:{n:'Entrada',p:{cada:['Una pieza cada',2,120,1,'s',15],vari:['Variación',0,100,5,'%',20],mezcla:['Piezas de tipo B',0,100,5,'%',0]}},
  cinta:{n:'Cinta',p:{vel:['Velocidad',.1,2,.1,'m/s',.5]}},
  maquina:{n:'Máquina',st:1,p:{t:['Tiempo por pieza',1,120,1,'s',12],vari:['Variación',0,100,5,'%',10],fallo:['Avería cada (0 = nunca)',0,240,5,'min',0],rep:['Reparación media',1,60,1,'min',5]}},
- pulmon:{n:'Pulmón',p:{cap:['Capacidad',1,50,1,'piezas',10]}},
+ pulmon:{n:'Buffer',p:{cap:['Capacidad',1,50,1,'piezas',10]}},
  montaje:{n:'Montaje',st:1,p:{receta:['Qué une',{AB:'Una pieza A y una B',N:'Cualquier pieza, por cantidad'},'AB'],num:['Piezas por conjunto (si es por cantidad)',2,6,1,'',2],t:['Tiempo de montaje',1,120,1,'s',12],vari:['Variación',0,100,5,'%',10]}},
  control:{n:'Inspección',st:1,p:{t:['Tiempo por pieza',1,60,1,'s',5],vari:['Variación',0,100,5,'%',0],rech:['Piezas defectuosas',0,100,1,'%',5],lado:['Los rechazos salen',LADO[1],'1']}},
  desvio:{n:'Desviador',p:{modo:['Cómo reparte',{alt:'Una a cada lado',tipo:'Tipo B al lateral',libre:'Al que esté libre'},'alt'],lado:LADO,vel:['Velocidad',.1,2,.1,'m/s',.5]}},
@@ -215,7 +215,7 @@ const KEY='simproc1';
 const full=()=>({lay:S.save(),prog:S.prog,on:S.on}),persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({...full(),runs}))}catch(e){}};
 function check(a){if(!Array.isArray(a)||a.length>W*H)throw 0;return a.map(c=>{const[k,x,y,d,p,n]=c;if(!Object.hasOwn(K,k)||!(x>=0&&x<W&&y>=0&&y<H)||x%1||y%1||![0,1,2,3].includes(d||0))throw 0;
  const q={};for(const[a,e]of Object.entries(K[k].p)){const v=p?.[a];if(v==null)continue;if(typeof e[1]=='object'){if(Object.hasOwn(e[1],v))q[a]=String(v)}else if(isFinite(v))q[a]=Math.min(e[2],Math.max(e[1],+v))}
- return[k,x,y,d||0,q,String(n||K[k].n).slice(0,24)]})}
+ return[k,x,y,d||0,q,String(!n||k=='pulmon'&&n=='Pulmón'?K[k].n:n).slice(0,24)]})}
 function checkProg(p,lay){const kd={sw:'sw'};for(const c of lay)kd[c[1]+','+c[2]]=c[0];const has=k=>Object.hasOwn(kd,k);
  const q1=q=>{if(!q||!has(q.c)||!MED[kd[q.c]].includes(q.m))return null;const n=NUM[q.m];return{c:q.c,m:q.m,op:q.op=='<='?'<=':'>=',v:n?Math.min(99999,Math.max(0,Math.round(+q.v)||0)):+q.v?1:0,t:Math.min(3600,Math.max(0,+q.t||0))}};
  return(Array.isArray(p)?p:[]).slice(0,30).map(q=>({a:q1(q?.a),b:q1(q?.b),j:q?.j=='o'?'o':'y',haz:q?.haz=='marcha'?'marcha':'parar',eq:q?.eq,fin:q1(q?.fin)})).filter(q=>q.a&&has(q.eq)&&!['salida','sw'].includes(kd[q.eq]))}
