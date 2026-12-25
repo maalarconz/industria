@@ -6,7 +6,7 @@ Simulador web de líneas de producción que funciona en el navegador, sin instal
 
 ## Qué hace
 
-- **Planta** de 12 × 8 casillas en vista 3D o 2D. Se colocan entradas, cintas, máquinas, taladrado (con el taladro que baja y sube), fresadora, prensa, soldadura, cabina de pintura, envasado (la pieza sale en una caja), buffers (almacenes intermedios), puestos de montaje, escáneres de calidad, desviadores, brazos robot y salidas; las cintas se tienden arrastrando.
+- **Planta** de 12 × 8 casillas, ampliable de 4 × 4 a 24 × 16 en el modo edición, en vista 3D o 2D. Se colocan entradas, cintas, máquinas, taladrado (con el taladro que baja y sube), corte (una sierra parte cada pieza en 2, 3 o 4 trozos, que siguen como piezas separadas), fresadora, prensa, soldadura, cabina de pintura, envasado (la pieza sale en una caja), buffers (almacenes intermedios), puestos de montaje, escáneres de calidad, desviadores, brazos robot y salidas; las cintas se tienden arrastrando.
 - **Brazo robot**: coge piezas de una casilla y las deja en otra, por ejemplo de una cinta a otra distinta. Se elige el origen, el destino, qué piezas coge (todas, tipo A, tipo B, buenas o defectuosas) y el tiempo de ida y vuelta. Llega a dos casillas de distancia.
 - **Salidas**: cada pieza que llega se ve como un paquete sobre el palé. Al llenarse, el siguiente paquete empieza otro palé.
 - **Modo edición**: con «Editar planta» se añaden, mueven (arrastrando), giran, renombran y eliminan equipos. Al moverlos conservan sus ajustes y sus reglas. Fuera de ese modo el trazado queda bloqueado y solo se ajusta, se programa y se ve funcionar.
