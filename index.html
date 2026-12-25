@@ -114,7 +114,7 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:600}details{
 // ---------- Motor de simulación (sin interfaz) ----------
 // tamaño de la planta en casillas; cada planta guarda el suyo
 let W=12,H=8;const TAM={W:[4,24,12],H:[4,16,8]};
-const DX=[1,0,-1,0],DY=[0,1,0,-1],DT=.1,GAP=.36;
+const DX=[1,0,-1,0],DY=[0,1,0,-1],DT=.1,GAP=.36,RADIO=.35,PARA=.5-RADIO; // radio de los giros en cinta y punto donde espera la pieza a que el desviador cambie
 // --- tipos de pieza: letra, forma, tamaño, color y peso en la mezcla
 const TIPOS='ABCDEF',FORMAS={bloque:'Bloque',placa:'Placa fina',cilindro:'Cilindro',hexagono:'Hexágono',triangulo:'Triángulo',tubo:'Tubo',ele:'Pieza en L',engranaje:'Engranaje'},TAMA={s:['Pequeña',.75],m:['Mediana',1],l:['Grande',1.15]};
 const COLOR={ambar:['Ámbar','#ffb52e'],turquesa:['Turquesa','#7fe0e8'],azul:['Azul','#4c86f0'],verde:['Verde','#58c27d'],morado:['Morado','#a878e8'],rosa:['Rosa','#f08bb4'],gris:['Gris acero','#b8c0ca'],blanco:['Blanco','#f4f6f9']};
@@ -220,33 +220,43 @@ function mkSim(layout,seed=7,prog=[],on=true){
   if(!S.valid(c,d))return false;const n=S.next(c,d);if(!accept(n,it))return false;
   return entra(n,d,it,0)}
  function entra(n,d,it,p){
-  it.p=p;it.from=d;it.tk=S.tick;
+  it.p=it.q=p;it.from=d;it.tk=S.tick;
   if(n.k=='salida'){n.cnt++;if(n.pz.length>=n.p.pale)n.pz=[];n.pz.push({color:it.color,bad:it.bad,col:it.col,ccol:it.ccol,t:S.t});if(it.bad)S.bad++;else{S.good++;S.lead+=S.t-it.born}return true}
-  if(n.k=='desvio'){const l=(n.d+ +n.p.lado)%4;it.ex=n.p.modo=='tipo'?(TIPOS[it.tp]==n.p.tipo?l:n.d):n.p.modo=='alt'?((n.alt=!n.alt)?n.d:l):n.d}
+  if(n.k=='desvio'){const l=(n.d+ +n.p.lado)%4;it.ex=n.p.modo=='tipo'?(TIPOS[it.tp]==n.p.tipo?l:n.d):n.p.modo=='alt'?((n.alt=!n.alt)?n.d:l):n.d;it.li=n.p.modo=='libre'}
   const i=n.it.findIndex(o=>o.p<p);if(p&&i>=0)n.it.splice(i,0,it);else n.it.push(it);return true}
  const quiere=(r,i)=>r.p.que=='todas'||(r.p.que=='ok'?!i.bad:r.p.que=='mal'?i.bad:TIPOS[i.tp]==r.p.que);
  function coge(r){const c=S.cells.get(r.p.de);if(!c||!S.cells.has(r.p.a))return null;let i;
-  if(belt(c)){i=c.it.findIndex(o=>o.p>=.45&&quiere(r,o));if(i<0)return null;const o=c.it[i],q=S.pos(c,o);r.g=[q[0]-c.x-.5,q[1]-c.y-.5];return c.it.splice(i,1)[0]}
+  if(belt(c)){i=c.it.findIndex(o=>(o.p>=.45||c.k=='desvio'&&o.li&&o.p>=PARA)&&quiere(r,o));if(i<0)return null;const o=c.it[i],q=S.pos(c,o,1);r.g=[q[0]-c.x-.5,q[1]-c.y-.5];return c.it.splice(i,1)[0]}
   r.g=[0,0];if(c.k=='pulmon'){i=c.off?-1:c.it.findIndex(o=>quiere(r,o));return i<0?null:c.it.splice(i,1)[0]}
   if(!c.out||c.off||!quiere(r,c.out))return null;const o=c.out;c.out=null;c.cnt++;return o}
  function deja(r,it){const n=S.cells.get(r.p.a);if(!n)return false;
   if(belt(n)){if(n.off||n.it.some(o=>Math.abs(o.p-.5)<GAP))return false;return entra(n,n.d,it,.5)}
   return accept(n,it)&&entra(n,n.d,it,0)}
- S.pos=(c,it)=>{const ex=c.k=='desvio'?it.ex:c.d,p=it.p;return p<.5?[c.x+.5-DX[it.from]*(.5-p),c.y+.5-DY[it.from]*(.5-p)]:[c.x+.5+DX[ex]*(p-.5),c.y+.5+DY[ex]*(p-.5)]};
+ // dónde se ve una pieza sobre la cinta y cuánto lleva girado (0 a 1); u es la parte del paso actual que ya ha transcurrido
+ S.pos=(c,it,u=S.u??1)=>{const ex=c.k=='desvio'?it.ex:c.d,f=it.from,q=it.q??it.p,p=q+(it.p-q)*u,X=c.x+.5,Y=c.y+.5;
+  if((ex-f)%2&&Math.abs(p-.5)<RADIO){const g=(p-PARA)/RADIO/2,a=RADIO*(Math.sin(g*Math.PI/2)-1),b=RADIO*(1-Math.cos(g*Math.PI/2));return[X+DX[f]*a+DX[ex]*b,Y+DY[f]*a+DY[ex]*b,g]}
+  return p<.5?[X-DX[f]*(.5-p),Y-DY[f]*(.5-p),0]:[X+DX[ex]*(p-.5),Y+DY[ex]*(p-.5),1]};
+ // desviador: la primera pieza decide el lado y espera a que la palanca llegue; la palanca no se mueve con piezas de otro lado encima
+ const hueco=(c,d,it)=>{if(!S.valid(c,d))return false;const n=S.next(c,d);return accept(n,it)||n.k=='cinta'&&!n.off&&n.it.length<3};
+ function palanca(c){const f=c.it[0];if(!f)return;const l=(c.d+ +c.p.lado)%4;
+  if(f.li&&f.p>=PARA){const d=[c.d,l].find(d=>hueco(c,d,f));if(d!=null){f.ex=d;f.li=false}}
+  if(!f.li){const a=f.ex==c.d?0:1,b=c.br||0;c.br=a>b?Math.min(a,b+DT/.3):Math.max(a,b-DT/.3)}}
+ const pasa=(c,it)=>!it.li&&it.ex==c.it[0].ex&&(c.br||0)==(it.ex==c.d?0:1);
  const falla=c=>{if(!(c.p.fallo>0))return;if(c.nf==null)c.nf=exp(c.p.fallo*60);c.nf-=DT;if(c.nf<=0){c.down=exp(c.p.rep*60);c.nf=null}};
  S.step=()=>{S.t+=DT;S.tick=(S.tick|0)+1;let wip=0;if(S.on&&S.prog.length)scan();
   for(const c of S.lista){
+   if(belt(c)){for(const i of c.it)if(i.tk!=S.tick)i.q=i.p;c.bq=c.br}
    if(c.off&&!K[c.k].st)c.s='parada';
    else if(c.k=='fuente'){
     if(!c.out){c.rem-=DT;if(c.rem<=0){c.rem+=tri(c.p.cada,c.p.vari);const T=c.p.tipos;let u=rnd()*T.reduce((a,q)=>a+q.w,0),i=T.length-1;while(i>0&&u>=T[i].w)u-=T[i--].w;c.out=deTipo(T[i],S.id++)}}
     if(c.out){c.out.born=S.t;if(push(c,c.d,c.out)){c.out=null;c.cnt++;c.s='trabajo'}else c.s='bloqueo'}else c.s='trabajo'
    }else if(belt(c)){
-    let lim=9;const v=c.p.vel*DT;
-    for(let i=0;i<c.it.length;i++){const it=c.it[i];if(it.tk!=S.tick)it.p=Math.max(it.p,Math.min(1,it.p+v,lim-GAP));lim=it.p}
+    const v=c.p.vel*DT,des=c.k=='desvio';if(des)palanca(c);
+    // la primera guarda la distancia con la última del desviador siguiente
+    const n1=c.it[0]&&S.next(c,des?c.it[0].ex:c.d),z1=n1&&n1.k=='desvio'&&n1.it[n1.it.length-1];let lim=z1?1+z1.p+1e-9:9;
+    for(let i=0;i<c.it.length;i++){const it=c.it[i];if(it.tk!=S.tick)it.p=Math.max(it.p,Math.min(des&&!pasa(c,it)?PARA:1,it.p+v,lim-(des&&(c.it[0].ex-c.it[0].from)%2?.48:GAP)));lim=it.p}
     const f=c.it[0];if(f&&f.p>=1&&f.tk!=S.tick){
-     let ok=push(c,c.k=='desvio'?f.ex:c.d,f);
-     if(!ok&&c.k=='desvio'&&c.p.modo=='libre'){const l=(c.d+ +c.p.lado)%4;ok=push(c,l,f)}
-     if(ok)c.it.shift()}
+     const q=f.q-1;if(push(c,des?f.ex:c.d,f)){f.q=q;c.it.shift()}}
    }else if(c.k=='pulmon'){const f=c.it[0];if(f&&f.tk!=S.tick&&push(c,c.d,f))c.it.shift()
    }else if(c.k=='robot'){ // fase: 0 espera pieza, 1 la lleva, 2 espera hueco, 3 vuelve vacío
     if(c.down>0){c.down-=DT;c.s='averia'}
@@ -395,7 +405,9 @@ function banda(k){const b=k.includes('b'),f=k.includes('f'),x0=b?-.5:-.307,x1=f?
 function abertura(S,c){let k=c.k=='desvio'||c.k=='control'?'f'+(c.p.lado=='1'?'r':'l'):'f',n=0;if(!S)return k+'b';
  for(const[j,l]of[[2,'b'],[1,'r'],[3,'l']]){const o=S.next(c,(c.d+j)%4);if(o&&S.exits(o).includes((c.d+j+2)%4)){n++;if(!k.includes(l))k+=l}}return n?k:k+'b'}
 const flecha=(x,z,ang,c,s=1)=>forma('flecha',s,1,s,x,H+.003,z,c,'p',0,ang);
-function piezasEnCinta(S,c){for(const it of c.it){const[x,y]=S.pos(c,it),d=c.k=='desvio'?it.ex:c.d;let g=d-it.from;g-=4*Math.round(g/4);const a=-(it.from+g*suave((it.p-.3)/.4))*PI/2;nv=0;pila[0].identity();en(x,0,y,a,()=>pieza(it,0,H,0))}}
+// palanca del desviador: recogida junto a la barandilla (a=0) o en diagonal, guiando la pieza hacia el lado s (a=1)
+function brazoDesvio(s,a){caja(.13,.1,.1,-.118,H+.02,-s*.325,OSC);en(-.118,H,-s*.245,-s*suave(a)*PI/4,()=>{caja(.425,.075,.026,.2125,.055,0,AMA,'p',0,0,0,.006);cil(.026,.15,0,.075,0,OSC);cil(.018,.075,.42,.055,0,OSC)})}
+function piezasEnCinta(S,c){for(const it of c.it){const[x,y,u]=S.pos(c,it),d=c.k=='desvio'?it.ex:c.d;let g=d-it.from;g-=4*Math.round(g/4);const a=-(it.from+g*u)*PI/2;nv=0;pila[0].identity();en(x,0,y,a,()=>pieza(it,0,H,0))}}
 const semaforo=(c,x=-.44,z=.44)=>{fijo('semaforo'+x+z,()=>{cil(.012,.62,x,.31,z,ACE,'m');cil(.036,.02,x,.6,z,OSC);cil(.036,.015,x,.705,z,OSC)});cil(.034,.085,x,.655,z,luces[c.s],'l')};
 const mesa=()=>caja(.96,.1,.9,0,.05,0,OSC,'p',0,0,0,.02);
 const motor=(x,y,z,r,h,c=AZU)=>{cil(r,h,x,y,z,c);for(let i=0;i<12;i++){const a=i*PI/6;caja(.012,h*.8,.03,x+Math.sin(a)*r,y,z+Math.cos(a)*r,c,'p',0,a)}cil(r*.9,.04,x,y+h/2+.02,z,OSC)};
@@ -470,11 +482,12 @@ fuente(c){fijo('fuente',()=>{caja(.86,.8,.84,-.05,.4,0,AMA,'p',0,0,0,.03);caja(.
   caja(.12,.05,.53,.44,H-.025,0,NEG);for(const s of[-1,1])caja(.12,.12,.045,.44,H-.02,s*.285,GRIS)});if(c.out)pieza(c.out,.36,H,0);if(c.s=='bloqueo'||c.s=='parada')semaforo(c,.42,.38)},
 salida(c,t){fijo('salida',()=>{for(const z of[-.38,0,.38])caja(.96,.06,.1,0,.03,z,MAD,'p',0,0,0,.004);for(let i=0;i<6;i++)caja(.135,.03,.94,-.41+i*.164,.08,0,MAD,'p',0,0,0,.004)});
   c.pz.forEach((q,i)=>{const j=i%CAPA,cae=still||q.t==null?0:Math.max(0,1-(t-q.t)/.7);en(-.305+(j%3)*.305,.096+(i/CAPA|0)*PAQ+cae*cae*.6,-.3+(j/3|0)*.3,Math.sin(i*5+1)*.035,()=>paquete(q,0,0,0,.29,.2,.275,q.bad?'#dc3238':q.ccol))})}};
-const pala=new WeakMap;
 function equipo(S,c,t,x=c.x,y=c.y,alza=0){nv=0;pila[0].identity();const d=c.k=='robot'||c.k=='salida'?0:c.d;en(x+.5,alza,y+.5,-d*PI/2,()=>{
  if(c.k=='robot')return robot(S,c);const conBanda=c.k!='salida'&&c.k!='fuente'&&c.k!='pulmon';if(conBanda){const k=abertura(S,c);fijo('banda'+k,()=>banda(k))}
  if(c.k=='cinta'){const o=still?.25:(t*c.p.vel)%.5;for(const u of[-.5,0]){const q=u+o;if(q<.4&&q>-.4)flecha(q,0,0,'#77869c')}return}
- if(c.k=='desvio'){const s=c.p.lado=='1'?1:-1,lat=c.it[0]&&c.it[0].ex!=c.d?1:0,a=(pala.get(c)??0)+(lat-(pala.get(c)??0))*.25;pala.set(c,a);flecha(.36,0,0,AMA);flecha(0,s*.38,-s*PI/2,AMA);en(-.25,H+.06,-s*.25,-s*a*PI/4,()=>{caja(.56,.09,.035,.27,0,0,AMA);cil(.04,.16,0,0,0,OSC)});return}
+ if(c.k=='desvio'){const s=c.p.lado=='1'?1:-1,k=abertura(S,c),u=S?.u??1,b=c.br||0,a=(c.bq??b)+(b-(c.bq??b))*u;flecha(.36,0,0,AMA);flecha(0,s*.38,-s*PI/2,AMA);
+  // si las piezas entran por el costado, la palanca se monta en ese otro sentido
+  if(!k.includes('b')&&k.includes(s>0?'l':'r'))en(0,0,0,-s*PI/2,()=>brazoDesvio(-s,1-a));else brazoDesvio(s,a);return}
  if(K[c.k].st){flecha(.42,0,0,'#8fb2e6',.8);if(c.k=='control'){const s=c.p.lado=='1'?1:-1;flecha(0,s*.42,-s*PI/2,'#ff5a60',.8)}semaforo(c,-.45,c.k=='control'&&c.p.lado=='1'?.47:.46)}
  HACE[c.k](c,t,c.busy?1-c.rem/c.tot:0,c.out||c.it[0],cam.az+d*PI/2)})}
 
@@ -512,7 +525,7 @@ let aw=0,ah=0,ar=0;
 function talla(w,h){VW=w;VH=h;const r=Math.min(devicePixelRatio||1,PR[nivel]);if(aw!=w||ah!=h||ar!=r){aw=w;ah=h;ar=r;R.setPixelRatio(r);R.setSize(w,h,false)}}
 return{cam,encuadra,acerca,gira,mueve,proyecta,pisa,toca,talla,coloca,altura,mide,
  porDefecto(){const a=VW<VH*1.15;cam.az=a?-.72:AZ;cam.el=a?.8:EL},
- pinta(o){LX=o.W;LY=o.H;suelo(o.W,o.H,o.edit,o.oscuro);planta.visible=true;abre();nb=0;for(const b of brillos)b.visible=false;const t=o.S.t;
+ pinta(o){LX=o.W;LY=o.H;suelo(o.W,o.H,o.edit,o.oscuro);planta.visible=true;abre();nb=0;for(const b of brillos)b.visible=false;const t=o.S.t-(1-(o.S.u??1))*DT;
   for(const c of o.S.lista)if(c!=o.lleva?.c){equipo(o.S,c,t);if(c.k=='cinta'||c.k=='desvio')piezasEnCinta(o.S,c)}
   if(o.lleva){const{c,x,y,ok}=o.lleva;equipo(null,{...c,it:[],out:null,busy:false,ph:0,p:{...c.p,de:'',a:''}},t,x,y,.12);recuadro(c.x,c.y,'#ffffff');recuadro(x,y,ok?'#35d07f':'#ff4a50')}
   for(const m of o.marcos)recuadro(...m);nv=0;pila[0].identity();for(const[x,y]of o.libres)caja(.86,.01,.86,x+.5,.01,y+.5,'#35d07f','h');
@@ -1002,7 +1015,7 @@ $('cargar').onclick=()=>{try{const l=leer(JSON.parse($('code').value));mark();lo
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}else if(e.key=='r'&&!e.ctrlKey&&!e.metaKey)turn();else if(e.key=='Delete')kill();else if(e.key=='Escape'){if(!ancha.matches&&progAbierto())verProg(false,true);else setTool('sel')}});
 
 let last=0,acc=0,ls=0,lp=0,ld=0;
-function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*speed;let n=0;while(acc>=DT&&n++<80){S.step();acc-=DT}if(n>80)acc=0}if(en3())g3.mide(t);if(play||!en3()||dedos.size||t-ld>60){ld=t;draw()}if(play&&t-lp>150){lp=t;liveProg()}if(play&&t-ls>500){ls=t;stats()}requestAnimationFrame(frame)}
+function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*speed;let n=0;while(acc>=DT&&n++<80){S.step();acc-=DT}if(n>80)acc=0}S.u=Math.min(1,acc/DT);if(en3())g3.mide(t);if(play||!en3()||dedos.size||t-ld>60){ld=t;draw()}if(play&&t-lp>150){lp=t;liveProg()}if(play&&t-ls>500){ls=t;stats()}requestAnimationFrame(frame)}
 let ini=PRE.pro;const start=d=>{try{const s=d?.lay?d:JSON.parse(localStorage.getItem(KEY)||'null');if(s?.lay?.length){ini=leer(s);runs=Array.isArray(s.runs)?s.runs:[]}}catch(e){}
  load(ini);if(!S.lista.length)setEdit(true);icons();drawRuns();setPlay(play);requestAnimationFrame(frame);carga3()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>(S?{...full(),runs}:{}));
