@@ -1,0 +1,35 @@
+# Procesos industriales
+
+Simulador web de líneas de producción que funciona en el navegador, sin instalar nada. Es compañero de los simuladores de [engranajes](https://github.com/maalarconz/engranajes), [polipastos](https://github.com/maalarconz/polipastos) y [estructuras](https://github.com/maalarconz/estructuras): un único `index.html`.
+
+**Demo:** https://maalarconz.github.io/industria/
+
+## Qué hace
+
+- **Planta** de 12 × 8 casillas en vista 3D o 2D. Se colocan entradas, cintas, máquinas, pulmones, puestos de montaje, inspecciones, desviadores y salidas; las cintas se tienden arrastrando.
+- **Ajustes de cada equipo**: tiempo por pieza, variación, averías, capacidad, velocidad, defectos.
+- **Programa de control**: reglas «si… entonces parar/arrancar… hasta que…» que leen sensores (piezas dentro, piezas contadas, avería, bloqueo, interruptor…), con segunda condición (y/o) y temporización. Cada regla se muestra como esquema de contactos (KOP) que se ilumina en directo.
+- **Resultados**: piezas por hora, piezas en curso, tiempo de paso, rechazo, estado de cada máquina y cuello de botella.
+- **Comparar**: simula al instante un turno de 8 horas y guarda las pruebas para compararlas.
+
+## Lógica del programa
+
+Una regla está activa si `(A y/o B, o ya estaba activa) y no FIN`; sin condición de fin, solo mientras se cumpla `A y/o B`. Un equipo se para si alguna regla de paro está activa. Si tiene reglas de arranque, solo funciona cuando alguna de ellas está activa. Un pulmón parado sigue admitiendo piezas, pero no las suelta.
+
+## Modelo
+
+Una casilla equivale a 1 m y el paso de cálculo es de 0,1 s. Los tiempos varían de forma triangular y las averías y reparaciones son exponenciales. Es un modelo simplificado para aprender y comparar.
+
+## Ejercicios por URL
+
+Los ficheros de `ejercicios/` se abren con `?ejercicio=mecanizado` o con la dirección corta `…/industria/mecanizado`. Para crear uno, usa «Guardar o cargar una planta como texto», copia el texto en un `.json` y súbelo a esa carpeta.
+
+## Uso
+
+Abre `index.html` en el navegador o visita la demo. Los ejercicios por URL necesitan un servidor web, como GitHub Pages.
+
+| Acción | Cómo |
+|---|---|
+| Girar el equipo seleccionado | Botón «Girar» o tecla R |
+| Eliminarlo | Botón «Eliminar» o tecla Supr |
+| Deshacer | Botón «Deshacer» o Ctrl+Z |
