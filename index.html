@@ -816,7 +816,7 @@ function checkProg(p,lay){const kd={sw:'sw'};for(const c of lay)kd[c[1]+','+c[2]
  const q1=q=>{if(!q||!has(q.c)||!MED[kd[q.c]].includes(q.m))return null;const n=NUM[q.m];return{c:q.c,m:q.m,op:q.op=='<='?'<=':'>=',v:n?Math.min(99999,Math.max(0,Math.round(+q.v)||0)):+q.v?1:0,t:Math.min(3600,Math.max(0,+q.t||0))}};
  return(Array.isArray(p)?p:[]).slice(0,30).map(q=>({a:q1(q?.a),b:q1(q?.b),j:q?.j=='o'?'o':'y',haz:q?.haz=='marcha'?'marcha':'parar',eq:q?.eq,fin:q1(q?.fin)})).filter(q=>q.a&&has(q.eq)&&!['salida','sw'].includes(kd[q.eq]))}
 const leer=x=>{const o=JSON.parse(JSON.stringify(Array.isArray(x)?{lay:x}:x)),tam=['W','H'].map((k,i)=>{const[a,b,d]=TAM[k],n=Math.round(+o.tam?.[i]);return n?Math.min(b,Math.max(a,n)):d}),lay=check(o.lay,...tam);return{tam,lay,prog:checkProg(o.prog,lay),on:o.on!==false}};
-function load(x,warm=true){const o=leer(x),lay=o.lay;[W,H]=o.tam;S=mkSim(lay,7,o.prog,o.on);if(warm&&lay.length){S.run(180);S.zero();S.run(600)}sel=null;abierta=-1;insp();fit();drawProg();stats();persist();verTam()}
+function load(x,warm=true){const o=leer(x),lay=o.lay;[W,H]=o.tam;S=mkSim(lay,7,o.prog,o.on);endereza();if(warm&&lay.length){S.run(180);S.zero();S.run(600)}sel=null;abierta=-1;insp();fit();drawProg();stats();persist();verTam()}
 // Al colocar un robot se le propone una cinta de origen y otra que no sea de la misma línea
 function autoRobot(r){const linea=c=>{const v=new Set([c]),q=[c];while(q.length){const a=q.pop();for(const b of S.lista)if(!v.has(b)&&(S.exits(a).some(d=>S.valid(a,d)&&S.next(a,d)==b)||S.exits(b).some(d=>S.valid(b,d)&&S.next(b,d)==a))){v.add(b);q.push(b)}}return v};
  const cs=S.lista.filter(c=>c.k=='cinta'&&llega(r,c)).map(c=>{const l=linea(c);return{c,l,f:[...l].some(o=>o.k=='fuente'),fin:S.falta(c),q:(r.x-c.x)**2+(r.y-c.y)**2}});
@@ -1111,11 +1111,15 @@ const suelo=(e,h=0)=>{if(en3())return g3.pisa(...px(e),h);const r=cv.getBounding
 // en 3D, tocar el cuerpo de un equipo alto también cuenta
 const hitTall=e=>{if(en3()){const q=g3.toca(...px(e),S.lista);e.alto=q?q.h:0;return q?[q.c.x,q.c.y]:hit(e)}if(iso)for(const z of[.75,.4]){const h=hit({clientX:e.clientX,clientY:e.clientY+z*V.s*1.05}),c=h&&S.at(...h);if(c&&(K[c.k].st||c.k=='fuente'||c.k=='pulmon'||c.k=='salida'&&c.pz.length>8))return h}return hit(e)};
 const name=k=>{if(!K[k].p.fallo)return K[k].n;let i=1;while(S.lista.some(c=>c.n==K[k].n+' '+i))i++;return K[k].n+' '+i};
-const place=(k,x,y,d)=>{const c=mkCell(k,x,y,d,{},name(k));S.put(c);return c};
+// sentido de un equipo según lo que tiene al lado: sigue el de la cinta que le llega y nunca se pone de cara contra ella
+const llegaDe=(c,d)=>{const n=S.next(c,d);return!!n&&S.exits(n).includes((d+2)%4)},deCara=c=>K[c.k].st&&c.k!='robot'&&llegaDe(c,c.d);
+function orienta(c){if(c.k=='cinta'||c.k=='robot'||c.k=='salida')return;const nota=d=>{const n=S.next(c,d);return(d==c.d?.5:0)+(llegaDe(c,(d+2)%4)?5:0)+(!n?0:llegaDe(c,d)||!S.valid(c,d)?-10:n.d==d||n.k=='salida'?6:4)};c.d=[0,1,2,3].reduce((a,b)=>nota(b)>nota(a)?b:a)}
+const endereza=()=>{for(const c of S.lista)if(deCara(c))orienta(c)};
+const place=(k,x,y,d)=>{const c=mkCell(k,x,y,d,{},name(k));S.put(c);if(k!='cinta')orienta(c);return c};
 let ptr=null;
 const libre=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!S.at(x,y);
 function mueve(c,x,y){if(!libre(x,y)){$('msg').textContent=x>=0&&y>=0&&x<W&&y<H?'Esa casilla está ocupada. Suéltalo en una libre':'Suéltalo dentro de la planta';return false}
- mark();S.move(c,x,y);sel=c;edited();insp();return true}
+ mark();S.move(c,x,y);endereza();sel=c;edited();insp();return true}
 // dos dedos: mover y ampliar a la vez, con cualquier herramienta
 const dedos=new Map();let pinza=null;
 const medio=()=>{const r=cv.getBoundingClientRect(),[a,b]=[...dedos.values()];return{g:Math.atan2(b[1]-a[1],b[0]-a[0]),x:(a[0]+b[0])/2-r.left,y:(a[1]+b[1])/2-r.top,d:Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))}};
@@ -1143,7 +1147,7 @@ cv.onpointermove=e=>{if(dedos.has(e.pointerId))dedos.set(e.pointerId,[e.clientX,
   if(n0&&n0.k!='cinta'){ptr.cell=null;break}
   ptr.c=n0||tiende(nx,ny,d);gira(ptr.c,d);ptr.cell=[nx,ny];ptr.ch=true}};
 cv.onpointerup=e=>{dedos.delete(e.pointerId);if(pinza){if(!dedos.size)pinza=null;return}if(!ptr||e.pointerId!=ptr.id)return;const p=ptr;ptr=null;if(p.fondo)return;
- if(tool=='cinta'){if(p.ch){hist.push(p.snap);edited()}if(!p.mv&&p.c){sel=p.c;insp()}return}
+ if(tool=='cinta'){if(p.ch){hist.push(p.snap);endereza();edited()}if(!p.mv&&p.c){sel=p.c;insp()}return}
  if(p.m&&p.mv){if(p.a&&S.at(p.m.x,p.m.y)==p.m&&(p.a[0]!=p.m.x||p.a[1]!=p.m.y)&&mueve(p.m,...p.a))setTool('sel');return}
  if(p.mv)return;if(!p.h){if(tool=='sel'){sel=null;insp()}return}
  if(mover&&sel){const h=hit(e);if(h&&mueve(sel,...h))setTool('sel');return}
