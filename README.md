@@ -18,7 +18,7 @@ Simulador web de líneas de producción que funciona en el navegador, sin instal
 - **Brazo robot**: coge piezas de una casilla y las deja en otra, por ejemplo de una cinta a otra distinta. Se elige el origen, el destino, qué piezas coge (todas, las de un tipo, las buenas o las defectuosas) y el tiempo de ida y vuelta. Llega a dos casillas de distancia.
 - **Salidas**: las piezas se apilan sobre el palé tal como llegan, con su forma, su color y su postura, y las defectuosas en rojo. Solo van en caja las que han pasado por el envasado. Al llenarse, la siguiente pieza empieza otro palé.
 - **Cartel**: con «Cartel» se escribe un texto de hasta 40 letras (el nombre del alumno, del grupo o de la planta), que se ve en un cartel con pie sobre una casilla libre. «Cambiar de sitio» permite elegir la casilla. Se guarda con la planta y se mantiene al cambiar de ejemplo. Al tocarlo, se vuelve a editar.
-- **Modo avanzado**: se activa al escribir una palabra clave en el cartel, hasta pulsar «Salir» o recargar la página. El código solo contiene sus huellas SHA-256. Si el texto empieza por «*», se escribe oculto. De momento solo muestra el aviso; `body.avanzado` sirve para mostrar u ocultar cosas.
+- **Modo avanzado**: se activa al escribir una palabra clave en el cartel, hasta pulsar «Salir» o recargar la página. El código solo contiene sus huellas SHA-256. Si el texto empieza por «*», se escribe oculto. Solo en este modo aparecen el programa de control (sus reglas actúan siempre, aunque no se vean) y las opciones de guardar y abrir la planta en un archivo `.json`. Fuera de él, la planta se sigue recordando en el navegador.
 - **Modo edición**: con «Editar planta» se añaden, mueven (arrastrando), giran, renombran y eliminan equipos. Al moverlos conservan sus ajustes y sus reglas. Fuera de ese modo el trazado queda bloqueado y solo se ajusta, se programa y se ve funcionar.
 - **Ajustes de cada equipo**: tiempo por pieza, variación, averías, capacidad, velocidad, defectos.
 - **Programa de control**: reglas «si… entonces parar/arrancar… hasta que…» que leen sensores (piezas dentro, piezas contadas, avería, bloqueo, interruptor…), con segunda condición (y/o) y temporización. Cada regla se muestra como esquema de contactos (KOP) que se ilumina en directo.
@@ -35,7 +35,7 @@ Una casilla equivale a 1 m y el paso de cálculo es de 0,1 s. Los tiempos varía
 
 ## Ejercicios por URL
 
-Los ficheros de `ejercicios/` se abren con `?ejercicio=mecanizado` o con la dirección corta `…/industria/mecanizado`. Para crear uno, usa «Guardar o cargar una planta como texto», copia el texto en un `.json` y súbelo a esa carpeta.
+Los ficheros de `ejercicios/` se abren con `?ejercicio=mecanizado` o con la dirección corta `…/industria/mecanizado`. Para crear uno, entra en el modo avanzado, pulsa «Guardar» y sube el archivo `.json` a esa carpeta con el nombre que quieras.
 
 ## Uso
 

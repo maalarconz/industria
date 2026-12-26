@@ -28,6 +28,7 @@ button:disabled{opacity:.45}
 #gl,#cv{position:absolute;inset:0;display:block;width:100%;height:100%}#cv{cursor:pointer}#gl.no{visibility:hidden}#cv.mano{cursor:grab}#cv.mano:active{cursor:grabbing}
 .zoom{position:absolute;left:10px;right:10px;bottom:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:none}.zoom button{pointer-events:auto}.zoom .seg[hidden]{display:none}.zoom .seg button{width:auto;padding:0 12px;font-size:14px}.top .zoom .seg [aria-pressed=true]{background:#fff!important}.zoom button{width:44px;padding:0;font-size:20px;background:#17448c!important}
 .zoom #vista{font-size:14px}.zoom svg{display:block;margin:auto}
+body:not(.avanzado) .solo-avz{display:none!important}
 #avz{position:absolute;left:12px;bottom:68px;margin:0;display:flex;align-items:center;gap:8px;font-size:15px;text-shadow:0 1px 3px #0c2450}#avz[hidden]{display:none}#avz button{min-height:36px}#txcart.oculto{-webkit-text-security:disc}
 #msg{position:absolute;left:12px;top:0;right:12px;margin:0;font-size:15px;line-height:1.3;pointer-events:none;text-shadow:0 1px 3px #0c2450}
 .pal{flex:none;width:86px;height:var(--alto);overflow-y:auto;overscroll-behavior:contain;padding:0 6px 0 8px;display:grid;grid-template-columns:1fr;align-content:start;grid-auto-rows:max-content;gap:6px;scrollbar-width:thin;scrollbar-color:#ffffff66 transparent}
@@ -56,7 +57,7 @@ button:disabled{opacity:.45}
  </div>
  <div class="w">
   <div class="tam" role="group" aria-label="Tamaño de la cuadrícula"><div>Columnas <button id="menosW" aria-label="Quitar una columna">−</button><output id="nW">12</output><button id="masW" aria-label="Añadir una columna">+</button></div><div>Filas <button id="menosH" aria-label="Quitar una fila">−</button><output id="nH">8</output><button id="masH" aria-label="Añadir una fila">+</button></div></div>
-  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog" aria-pressed="false" aria-controls="prog">Programa</button><button id="vercart" aria-expanded="false" aria-controls="cart">Cartel</button></div>
+  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog" class="solo-avz" aria-pressed="false" aria-controls="prog">Programa</button><button id="vercart" aria-expanded="false" aria-controls="cart">Cartel</button><button id="guardar" class="solo-avz">Guardar</button><button id="abrir" class="solo-avz">Abrir</button><input type="file" id="fich" accept=".json,application/json" aria-label="Archivo de la planta" hidden></div>
   <form class="cart" id="cart" hidden><label for="txcart">Texto del cartel</label><input type="text" id="txcart" maxlength="40" placeholder="Tu nombre o el del grupo" autocomplete="off" spellcheck="false"><button type="submit">Listo</button><button type="button" id="muevecart" aria-pressed="false">Cambiar de sitio</button><button type="button" id="quitacart">Quitar cartel</button></form>
  </div>
 </div>
@@ -109,7 +110,7 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:600}details{
  <p class="note">Simula al instante el turno con la planta actual, tras 30 minutos de arranque que no cuentan. Cambia algo, vuelve a simular y compara.</p>
  <div class="bt"><button class="pri" id="turno">Simular 8 horas</button><button id="limpiar">Borrar pruebas</button></div>
  <div id="runs"></div>
- <details><summary>Guardar o cargar una planta como texto</summary><p class="note">La planta actual se guarda sola en este navegador. Para llevarla a otro dispositivo, copia este texto y cárgalo allí.</p>
+ <details class="solo-avz"><summary>Guardar o cargar una planta como texto</summary><p class="note">Es el mismo contenido que el archivo de «Guardar». Para llevar la planta a otro dispositivo sin archivos, copia este texto y cárgalo allí.</p>
  <textarea id="code" aria-label="Texto de la planta" spellcheck="false"></textarea><div class="bt"><button id="copiar">Copiar la planta actual</button><button id="cargar">Cargar este texto</button></div><p class="note" id="cmsg" aria-live="polite"></p></details>
  <p class="note" style="margin-top:24px">Modelo simplificado para aprender y comparar: una casilla equivale a 1 m, los tiempos varían de forma triangular y las averías de forma exponencial. Los datos de los ejemplos son inventados.</p>
 </div></div>
@@ -1314,7 +1315,7 @@ function insp(){const c=sel,el=$('insp');if(elige||mover)setTool('sel');
  el.innerHTML=`<h2>${esc(c.n)}</h2><p class="note">Casilla ${COL[c.x]}${c.y+1}</p>${c.k=='robot'?`<p id="mision" style="margin:8px 0 0">${esc(mision(c))}</p>`:c.k=='salida'?`<p id="pales" style="margin:8px 0 0">${pales(c)}</p>`:''}${edit?`<div class="f"><label for="p-n">Nombre</label><input type="text" id="p-n" maxlength="24" value="${esc(c.n)}"></div>`:''}`+
  (c.k=='manipulador'?panelGiro():c.k=='atornilladora'?'<p class="note">Pone un tornillo en cada agujero hecho con un taladro. Trabaja desde arriba: si el agujero ha quedado de lado o hacia abajo, gira antes la pieza con un manipulador. Una pieza sin agujeros libres pasa sin parar.</p>':c.k=='soldadura'?'<p class="note">Suelda dos o más piezas que lleguen juntas, por el borde donde se tocan. Para juntarlas, pon antes un montaje. Una pieza suelta, o un conjunto ya soldado, pasa sin parar.</p>':c.k=='montaje'?'<p class="note">Un brazo coge las piezas y las pone sobre la que hace de base. Con dos tipos, la base es la del tipo con la letra más baja (la A antes que la B). Por cantidad, la base es la primera que llega. Hasta que no están todas, el montaje espera.</p>':'')+Object.entries(K[c.k].p).map(([a,d])=>d[1]=='tip'?panelTipos(c):d[1]=='agu'?panelAgu(c):d[1]=='cor'?panelCor(c):d[1]=='per'?panelPer(c):c.k=='desvio'&&a=='tipo'&&c.p.modo!='tipo'?'':d[1]=='cel'?`<div class="f"><label for="p-${a}">${d[0]}</label><select id="p-${a}">${opt('','Sin elegir',c.p[a])+eqs(o=>puede(c,o,a)).map(k=>opt(k,tag(k)+(tag(k).endsWith(casilla(k))?'':' ('+casilla(k)+')'),c.p[a])).join('')}</select></div><div class="bt" style="margin-top:8px"><button data-el="${a}">Elegir en el plano</button></div>`:typeof d[1]=='object'?`<div class="f"><label for="p-${a}">${d[0]}</label><select id="p-${a}">${Object.entries(d[1]).map(([v,t])=>`<option value="${v}"${v==c.p[a]?' selected':''}>${t}</option>`).join('')}</select></div>`
  :`<div class="f"><label for="p-${a}">${d[0]}</label><output>${fmt(d,c.p[a])}</output><input type="range" id="p-${a}" min="${d[1]}" max="${d[2]}" step="${d[3]}" value="${c.p[a]}"></div>`).join('')+
- `<div class="bt">${edit?'<button id="mover">Mover</button>':''}${edit&&c.k!='salida'&&c.k!='robot'?'<button id="girar">Girar</button>':''}${c.k=='cinta'?'<button id="todas">Misma velocidad en todas</button>':''}${c.k!='salida'?'<button id="programar">Programar arranque o paro</button>':''}${edit?'<button id="quitar">Eliminar</button>':''}</div>`;
+ `<div class="bt">${edit?'<button id="mover">Mover</button>':''}${edit&&c.k!='salida'&&c.k!='robot'?'<button id="girar">Girar</button>':''}${c.k=='cinta'?'<button id="todas">Misma velocidad en todas</button>':''}${c.k!='salida'?'<button id="programar" class="solo-avz">Programar arranque o paro</button>':''}${edit?'<button id="quitar">Eliminar</button>':''}</div>`;
  let snapped=false;const once=()=>{if(!snapped){mark();snapped=true}};
  if(c.k=='fuente')retrataTipos(c);if(c.k=='taladro')editaAgu(c,once,()=>{snapped=false});if(c.k=='manipulador')pintaGiro(c);if(c.k=='torneado')editaPer(c,once,()=>{snapped=false});if(c.k=='fresadora')editaCor(c,once,()=>{snapped=false});
  el.oninput=e=>{const a=e.target.id.slice(2);if(/^[thrmq]-/.test(e.target.id)){({t:cambiaTipo,h:cambiaAgu,r:cambiaCor,m:cambiaGiro,q:cambiaPer})[e.target.id[0]](c,e.target,once);return}once();if(a=='n'){c.n=e.target.value||K[c.k].n;el.querySelector('h2').textContent=c.n;persist();drawProg();stats();return}
@@ -1374,7 +1375,9 @@ const defc=k=>{const m=MED[kind(k)][0];return{c:k,m,op:'>=',v:m=='piezas'?5:1,t:
 const ancha=matchMedia('(min-width:860px)');
 function verProg(v,foco){$('top').classList.toggle('conprog',v);$('irprog').setAttribute('aria-pressed',v);if(ancha.matches)try{localStorage.setItem(KEY+'p',v?1:0)}catch(e){}if(foco)$(v?'cierra':'irprog').focus({preventScroll:true})}
 const progAbierto=()=>$('top').classList.contains('conprog');
-{let g=1;try{g=localStorage.getItem(KEY+'p')!=='0'}catch(e){}verProg(ancha.matches&&!!g);ancha.addEventListener('change',e=>{$('top').classList.toggle('conprog',e.matches);$('irprog').setAttribute('aria-pressed',e.matches)})}
+// programar solo está disponible en el modo avanzado; en pantalla ancha el panel se abre como se dejó la última vez
+function ajustaProg(){let g=1;try{g=localStorage.getItem(KEY+'p')!=='0'}catch(e){}const v=avanzado&&ancha.matches&&!!g;$('top').classList.toggle('conprog',v);$('irprog').setAttribute('aria-pressed',v)}
+ancha.addEventListener('change',ajustaProg);
 $('cierra').onclick=()=>verProg(false,true);
 function nueva(eq){mark();verProg(true);const p=S.lista.find(c=>c.k=='pulmon')||S.lista.find(c=>c.k=='maquina');eq=eq||(S.lista.find(c=>c.k=='fuente')||S.lista.find(c=>c.k!='salida'));if(typeof eq!='string')eq=eq.x+','+eq.y;
  S.setProg([...S.prog,{a:defc(p?p.x+','+p.y:'sw'),b:null,j:'y',haz:'parar',eq,fin:null}]);abierta=S.prog.length-1;edited();$('reglas').lastElementChild.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})}
@@ -1390,11 +1393,11 @@ $('reglas').onchange=e=>{const id=e.target.id,v=e.target.value;if(!id.startsWith
 let cartM=false,cartV='';
 // modo avanzado: se entra escribiendo una palabra clave en el cartel, y se sale con «Salir» o al recargar.
 // Aquí solo están las huellas SHA-256 de las palabras, en minúsculas y sin espacios alrededor; nunca en claro.
-// La clase «avanzado» de <body> sirve para mostrar u ocultar cosas en ese modo.
+// Lo que lleva la clase «solo-avz» (programar, guardar y abrir) solo se ve en ese modo.
 const HUELLAS=['b1c8b35ca1049d53a7e173b8cc96904a6b38d32962ee8235011ec896bf03269c','4a85d7e0c48c18a03058f1d019ceaa943337debe38865f78b615bc3669f7ca64'];
-let avanzado=false;const oculto=v=>v.startsWith('*');
+let avanzado=false,bajar=null;const oculto=v=>v.startsWith('*');
 async function esClave(t){try{t=t.replace(/^\*/,'').trim().toLowerCase();if(!t)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return HUELLAS.includes([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(_){return false}}
-function setAvanzado(v){avanzado=v;document.body.classList.toggle('avanzado',v);$('avz').hidden=!v}
+function setAvanzado(v){avanzado=v;document.body.classList.toggle('avanzado',v);$('avz').hidden=!v;if(!v&&abierta>=0){abierta=-1;drawProg()}ajustaProg();if(v)bajar=window.claude?.use?.('downloads')}
 $('saliravz').onclick=()=>setAvanzado(false);
 // la palabra clave no se queda en el cartel, que vuelve a lo que decía
 function compruebaClave(t,antes,marcado){esClave(t).then(k=>{if(k){if(cartel==limpiaCartel(t)){cartel=antes;if(marcado)hist.pop();verUndo();verCartel();persist();ajusta()}setAvanzado(true)}else if(oculto(t))$('msg').textContent='Palabra no reconocida'})}
@@ -1427,9 +1430,17 @@ $('mas').onclick=()=>acerca(1.35,...centro());$('centrar').onclick=()=>{if(g3)g3
 $('menos').onclick=()=>acerca(1/1.35,...centro());
 $('vista').onclick=()=>{iso=!iso;pan=[0,0];$('vista').textContent=iso?'2D':'3D';modo();if(tool=='sel')setTool('sel')};
 $('preset').onchange=e=>{const k=e.target.value;if(!k)return;mark();runs=[];lastLay=null;drawRuns();load(PRE[k]);if(k=='nul')setEdit(true);e.target.value='';setTool(k=='nul'?'fuente':'sel');if(!still)setPlay(true)};
+// guardar y abrir la planta en un archivo .json, que también sirve para la carpeta ejercicios/
+const nomFich=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`industria-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`};
+async function guardaFich(){if(!avanzado)return;const di=m=>{$('msg').textContent=m},data=JSON.stringify({app:'industria',version:1,...full()}),filename=nomFich();
+ const d=await bajar;if(d){try{await d.save({filename,data});di('Planta guardada en '+filename)}catch(e){di(e?.code=='declined'?'':'Aquí no se puede guardar el archivo. Prueba en la página web del simulador')}return}
+ if(window.showSaveFilePicker)try{const h=await showSaveFilePicker({suggestedName:filename,types:[{description:'Planta del simulador',accept:{'application/json':['.json']}}]}),w=await h.createWritable();await w.write(data);await w.close();di('Planta guardada en '+h.name);return}catch(e){if(e?.name=='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);di('Planta descargada: '+filename)}
+$('guardar').onclick=guardaFich;$('abrir').onclick=()=>$('fich').click();
+$('fich').onchange=async e=>{const a=e.target.files[0];e.target.value='';if(!a||!avanzado)return;try{if(a.size>2e6)throw 0;const o=JSON.parse(await a.text());if(o.app&&o.app!='industria')throw 0;const l=leer(o);mark();load(l);setTool('sel');verUndo();$('msg').textContent='Planta abierta: '+a.name}catch(_){$('msg').textContent='Ese archivo no es una planta del simulador. La actual no ha cambiado'}};
 $('copiar').onclick=async()=>{const t=JSON.stringify(full());$('code').value=t;try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copiado.'}catch(e){$('code').select();$('cmsg').textContent='Selecciona el texto y cópialo.'}};
 $('cargar').onclick=()=>{try{const l=leer(JSON.parse($('code').value));mark();load(l);$('cmsg').textContent='Planta cargada.'}catch(e){$('cmsg').textContent='Ese texto no es una planta válida. La actual no ha cambiado.'}};
-addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}else if(e.key=='r'&&!e.ctrlKey&&!e.metaKey)turn();else if(e.key=='Delete')kill();else if(e.key=='Escape'){if(!ancha.matches&&progAbierto())verProg(false,true);else setTool('sel')}});
+addEventListener('keydown',e=>{if(avanzado&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()=='s'){e.preventDefault();guardaFich();return}if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}else if(e.key=='r'&&!e.ctrlKey&&!e.metaKey)turn();else if(e.key=='Delete')kill();else if(e.key=='Escape'){if(!ancha.matches&&progAbierto())verProg(false,true);else setTool('sel')}});
 
 let last=0,acc=0,ls=0,lp=0,ld=0;
 function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*speed;let n=0;while(acc>=DT&&n++<80){S.step();acc-=DT}if(n>80)acc=0}S.u=Math.min(1,acc/DT);if(en3())g3.mide(t);if(play||!en3()||dedos.size||t-ld>60){ld=t;draw()}if(play&&t-lp>150){lp=t;liveProg()}if(play&&t-ls>500){ls=t;stats()}requestAnimationFrame(frame)}
@@ -1441,5 +1452,6 @@ const u=new URLSearchParams(location.search),ej=u.get('ejercicio')||u.get('r');
 if(ej&&/^[\w\- ]+$/.test(ej))fetch('ejercicios/'+encodeURIComponent(ej)+'.json',{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json()}).then(d=>{leer(d);start({...d,lay:d.lay})}).catch(()=>{start();$('msg').textContent='No se ha encontrado el ejercicio «'+ej+'»'});
 else hot?.ready?hot.ready(start):start(hot?.data);
 document.fonts?.ready.then(icons);
+setAvanzado(false);
 }</script>
 </body></html>
