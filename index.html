@@ -215,6 +215,14 @@ const limpiaMa=cu=>({...cu,ma:cu.ma.filter(m=>enSolido(cu,mas(m.p,m.n,-.004)))})
 const fresaS=(cu,l,pf)=>conOp(cu,{t:'f',l:l.map(q=>[...q]),y:cu.h*(1-pf)}),chapaS=cu=>{const y=apoyo(cu);return{...conOp(cu,{t:'s',y}),h:Math.max(cu.h,y+.03)}};
 const marcaS=(cu,t)=>{const h=toque(cu,0,0);return h?conMarca(cu,{t,p:h.p,n:h.n}):cu};
 const medida=o=>o.cu?{cx:0,hx:o.cu.hx,hz:o.cu.hz,s:1}:{...partes(o.forma||'bloque',...(o.rec||[0,1])),s:o.tam||1};
+const altoDe=o=>o.cu?o.cu.h:o.caja?dimCaja(o)[1]:(o.forma=='placa'?.07:.16)*(o.tam||1)+(o.asm?.12:o.sol?.03:0);
+// sitio de la próxima pieza en el palé: por filas y capas, apoyada en lo más alto que tenga debajo
+const PALE=.92,BASEP=.096,topeP=pz=>pz.reduce((a,q)=>Math.max(a,q.v.y+q.v.h),BASEP);
+// dónde deja la pieza un robot; al volver, sigue siendo la que acaba de soltar
+const huecoRobot=(c,n)=>c.ph==3&&n.pz.length?n.pz.at(-1).v:enPale(n.pz.length>=n.p.pale?[]:n.pz,c.it[0]||{});
+function enPale(pz,o){const g=medida(o),caja=o.caja&&!o.cu?dimCaja(o):null,w=caja?caja[0]/2:g.hx*g.s,d=caja?caja[2]/2:g.hz*g.s,paso=a=>PALE/Math.max(1,Math.floor(PALE/(2*a+.006))),pw=paso(w),pd=paso(d),M=PALE/2+1e-6,u=pz.at(-1)?.v;
+ let c=u?u.c:-PALE/2,r=u?u.r:-PALE/2,p=u?u.p:0,L=u?u.L:0;if(c+pw>M){c=-PALE/2;r+=p;p=0}if(r+Math.max(p,pd)>M){c=r=-PALE/2;p=0;L++}
+ const x=c+pw/2,z=r+pd/2;let y=BASEP;for(const{v}of pz)if(v.L<L&&Math.abs(v.x-x)<v.w+w-.004&&Math.abs(v.z-z)<v.d+d-.004)y=Math.max(y,v.y+v.h);return{x,z,y,w,d,h:altoDe(o),c:c+pw,r,p:Math.max(p,pd),L}}
 const girado=p=>mm(ejeZ(p.gz),mm(ejeY(p.gy),ejeX(p.gx)));
 // ¿se queda quieta sola? mira si lo que toca la cinta tiene algo de superficie
 function asienta(cu){const l=[];for(const S of solido3(cu))for(const c of S.c)for(const p of c.v){const w=mas(mv(cu.R,p),cu.T);if(w[1]<.002)l.push([w[0],w[2]])}for(let a=0;a<12;a++){const n=[Math.cos(a*Math.PI/12),Math.sin(a*Math.PI/12)],q=l.map(p=>p[0]*n[0]+p[1]*n[1]);if(Math.max(...q)-Math.min(...q)<.035)return false}return true}
@@ -255,7 +263,7 @@ const K={
  control:{n:'Escáner',st:1,p:{t:['Tiempo por pieza',1,60,1,'s',5],vari:['Variación',0,100,5,'%',0],rech:['Piezas defectuosas',0,100,1,'%',5],lado:['Los rechazos salen',LADO[1],'1']}},
  desvio:{n:'Desviador',p:{modo:['Cómo reparte',{alt:'Una a cada lado',tipo:'Un tipo al lateral',libre:'Al que esté libre'},'alt'],tipo:['Tipo que sale por el lateral',Object.fromEntries([...TIPOS].map(t=>[t,'Tipo '+t])),'B'],lado:LADO,vel:['Velocidad',.1,2,.1,'m/s',.5]}},
  robot:{n:'Robot',st:1,p:{de:['Coge las piezas de','cel',''],a:['Las deja en','cel',''],que:['Qué piezas coge',{todas:'Todas',...soloTipo,ok:'Solo las buenas',mal:'Solo las defectuosas'},'todas'],t:['Tiempo de ida y vuelta',1,60,1,'s',6],fallo:['Avería cada (0 = nunca)',0,240,5,'min',0],rep:['Reparación media',1,60,1,'min',5]}},
- salida:{n:'Salida',p:{pale:['Paquetes por palé',4,24,4,'',16]}}
+ salida:{n:'Salida',p:{pale:['Piezas por palé',4,24,4,'',16]}}
 };
 // El robot llega a dos casillas de distancia; de y a son casillas 'x,y'
 const llega=(r,c)=>{const q=(r.x-c.x)**2+(r.y-c.y)**2;return q>0&&q<=5},puede=(r,c,z)=>llega(r,c)&&c.k!='robot'&&c.k!=(z=='de'?'salida':'fuente');
@@ -330,7 +338,7 @@ function mkSim(layout,seed=7,prog=[],on=true){
   it.p=it.q=p;it.from=d;it.tk=S.tick;it.lt=S.t;it.rb=!o;
   if(o){const st=!belt(n);it.la=st?.5+o.a:o.a;it.lw=o.w;it.lh=o.h;it.lg=vuelta(o.g-(!st||n.k=='salida'?d:n.d));it.lT=st&&K[n.k].st?tarda(n)*(o.a?1.3:1):o.T}else it.la=it.lg=0;
   if(n.k=='pulmon'){const l=o?S.llega(n,it):{x:0,z:0};it.v0=[l.x,l.z];it.v=[l.x,l.z,o?o.h:pisoDe(n)*Math.ceil((n.it.length+1)/6)+.05];it.vq=[...it.v];it.la=it.lg=0}
-  if(n.k=='salida'){n.cnt++;if(n.pz.length>=n.p.pale)n.pz=[];n.pz.push({color:it.color,bad:it.bad,col:it.col,ccol:it.ccol,t:S.t,it:{...it},de:d,a:o?.5+o.a:0,g:o?o.g:0,rb:!o});if(it.bad)S.bad++;else{S.good++;S.lead+=S.t-it.born}return true}
+  if(n.k=='salida'){n.cnt++;if(n.pz.length>=n.p.pale)n.pz=[];const tope=topeP(n.pz);n.pz.push({v:enPale(n.pz,it),tope,t:S.t,it:{...it,la:0,lg:0},de:d,a:o?.5+o.a:0,g:o?o.g:0,rb:!o});if(it.bad)S.bad++;else{S.good++;S.lead+=S.t-it.born}return true}
   if(n.k=='desvio'){const l=(n.d+ +n.p.lado)%4;it.ex=n.p.modo=='tipo'?(TIPOS[it.tp]==n.p.tipo?l:n.d):n.p.modo=='alt'?((n.alt=!n.alt)?n.d:l):n.d;it.li=n.p.modo=='libre'}
   const i=n.it.findIndex(o=>o.p<p);if(p&&i>=0)n.it.splice(i,0,it);else n.it.push(it);return true}
  const quiere=(r,i)=>r.p.que=='todas'||(r.p.que=='ok'?!i.bad:r.p.que=='mal'?i.bad:TIPOS[i.tp]==r.p.que);
@@ -556,8 +564,7 @@ function brazo(k,h0,R,zt,c1,c2){const dz=zt-h0,D=Math.hypot(R,dz)||.01,l=1.36*k,
  eje(0,h0,.17,.38,OSC);for(const s of[-1,1])tubo([0,h0,s*.095*k],[cr,ch,s*.095*k],.082*k,c1);
  eje(cr,ch,.14,.42,OSC);tubo([p(cr,R,-.2),p(ch,zt,-.2),0],[p(cr,R,.3),p(ch,zt,.3),0],.115*k,c2);tubo([p(cr,R,.25),p(ch,zt,.25),0],[R,zt,0],.08*k,c1);
  const s=.24*k;tubo([p(0,cr,.15),p(h0,ch,.15),s],[p(0,cr,.9),p(h0,ch,.9)+.1*k,s*.9],.018*k,NEG);tubo([p(0,cr,.9),p(h0,ch,.9)+.1*k,s*.9],[p(cr,R,.45),p(ch,zt,.45)+.17*k,.05*k],.018*k,NEG);tubo([p(cr,R,.45),p(ch,zt,.45)+.17*k,.05*k],[R,zt+.09*k,0],.018*k,NEG);eje(R,zt,.095,.24,OSC)}
-const CAPA=9,PAQ=.205,capas=c=>Math.ceil(c.pz.length/CAPA);
-function robot(S,c){const X=c.x+.5,Y=c.y+.5,rem=c.rem+(c.s=='trabajo'?(1-(S?.u??1))*DT:0),pt=(z,g)=>{const n=S?.cells.get(c.p[z]);if(!n)return null;let h=H;if(z=='de')h+=c.gh||0;else if(n.k=='salida'){const l=n.pz.length,m=c.ph==3?Math.max(0,l-1):l>=n.p.pale?0:l;h=.1+PAQ*(m/CAPA|0);g=hueco9(m)}else if(n.k=='pulmon')h=H+pisoDe(n)*Math.ceil((n.it.length+(c.ph==3?0:1))/6)+.05;
+function robot(S,c){const X=c.x+.5,Y=c.y+.5,rem=c.rem+(c.s=='trabajo'?(1-(S?.u??1))*DT:0),pt=(z,g)=>{const n=S?.cells.get(c.p[z]);if(!n)return null;let h=H;if(z=='de')h+=c.gh||0;else if(n.k=='salida'){const v=huecoRobot(c,n);h=v.y;g=[v.x,v.z]}else if(n.k=='pulmon')h=H+pisoDe(n)*Math.ceil((n.it.length+(c.ph==3?0:1))/6)+.05;
   const x=n.x+.5+g[0]-X,y=n.y+.5+g[1]-Y;return[Math.atan2(y,x),Math.hypot(x,y),h,n.k=='salida'?0:n.d]};
  const A=pt('de',c.g)||[c.ang??.4,1.15,.45,0],Z=pt('a',[0,0])||A,go=c.go??A[3];
  // cierra la pinza sobre la pieza, la levanta y la gira por el camino; al soltarla se aparta hacia arriba
@@ -566,8 +573,6 @@ function robot(S,c){const X=c.x+.5,Y=c.y+.5,rem=c.rem+(c.s=='trabajo'?(1-(S?.u??
  fijo('robot',()=>{caja(.86,.09,.86,0,.045,0,OSC,'p',0,0,0,.02);for(const a of[-1,1])for(const b of[-1,1])cil(.028,.03,a*.36,.1,b*.36,ACE,'m');cil(.29,.12,0,.15,0,OSC);for(let i=0;i<8;i++)caja(.105,.012,.05,-.37+i*.105,.09,.42,i%2?NEG:AMA)});semaforo(c);
  en(0,0,0,-an,()=>{fijo('torreta',()=>{cil(.25,.2,0,.3,0,GRIS,'p',0,0,0,.2);caja(.32,.34,.17,0,.54,0,GRIS,'p',0,0,0,.05);motor(-.2,.42,0,.075,.2,OSC)});
   const zt=z+.52;brazo(1,.66,R,zt,GRIS,OSC);cil(.06,.14,R,zt-.13,0,GRIS);en(R,0,0,mu,()=>{caja(.12,.06,.36,0,zt-.21,0,OSC);const q=it?(it.caja&&!it.cu?dimCaja(it)[2]/2+.015:medida(it).hz*medida(it).s+.015):.17;for(const s of[-1,1])caja(.09,.24,.03,0,zt-.34,s*(q+alto*.12),ACE,'m');if(it)pieza(it,0,zp,0)})})}
-// hueco de cada paquete en una capa del palé
-const hueco9=i=>[-.305+(i%3)*.305,-.3+((i/3|0)%3)*.3];
 
 // --- equipos. f es el avance del ciclo, it la pieza que hay dentro
 const HACE={
@@ -637,10 +642,10 @@ pulmon(c,t,f,it,_,lado){const n=Math.ceil(c.p.cap/6),piso=Math.ceil(pisoDe(c)*10
 fuente(c){fijo('fuente',()=>{caja(.86,.8,.84,-.05,.4,0,AMA,'p',0,0,0,.03);caja(.03,.32,.56,.385,.5,0,NEG);for(let i=0;i<5;i++)caja(.012,.28,.095,.405,.51,-.21+i*.105,OSC);caja(.6,.05,.58,-.07,.82,0,OSC);cil(.19,.16,-.07,.91,0,OSC,'p',0,0,0,.29);cil(.27,.012,-.07,.99,0,NEG);caja(.3,.2,.01,-.1,.52,.423,BLA);
   caja(.12,.05,.53,.44,H-.025,0,NEG);for(const s of[-1,1])caja(.12,.12,.045,.44,H-.02,s*.285,GRIS)});if(c.out)pieza(c.out,SI?SI.boca(c):.36,H,0);if(c.s=='bloqueo'||c.s=='parada')semaforo(c,.42,.38)},
 salida(c,t){fijo('salida',()=>{for(const z of[-.38,0,.38])caja(.96,.06,.1,0,.03,z,MAD,'p',0,0,0,.004);for(let i=0;i<6;i++)caja(.135,.03,.94,-.41+i*.164,.08,0,MAD,'p',0,0,0,.004)});
-  // cada pieza llega desde la cinta, pasa por encima de las demás y se queda empaquetada en su hueco
-  c.pz.forEach((q,i)=>{const s=hueco9(i),y=.096+(i/CAPA|0)*PAQ,gi=Math.sin(i*5+1)*.035,T=q.rb?.5:1,e=still||q.t==null||!q.it?1:lim((t-q.t)/T),col=q.bad?'#dc3238':q.ccol;if(e>=1)return en(s[0],y,s[1],gi,()=>paquete(q,0,0,0,.29,.2,.275,col));
-   const D=[[1,0],[0,1],[-1,0],[0,-1]][q.de],k=q.rb?1:suave((e-.08)/.6),x0=-D[0]*q.a,z0=-D[1]*q.a,alto=Math.max(H,y)+.16,yy=q.rb?y:e<.3?H+(alto-H)*suave(e/.3):alto+(y-alto)*suave((e-.6)/.4),a0=-(q.de%2?q.de-2:0)*PI/2,w=q.it.caja&&!q.it.cu?1:suave((e-.15)/.4);
-   en(x0+(s[0]-x0)*k,yy,z0+(s[1]-z0)*k,a0*(1-k)+gi*k,()=>{if(w<1)en(0,0,0,-(q.de-(q.de%2?q.de-2:0)+q.g*(1-k))*PI/2,()=>pieza(q.it,0,0,0));if(w>.02){const[a,h,d]=q.it.caja&&!q.it.cu?dimCaja(q.it):[.09+.2*w,.2*w+.004,.08+.195*w];paquete(q,0,0,0,a+(.29-a)*k,h+(.2-h)*k,d+(.275-d)*k,col)}})})}};
+  // cada pieza llega desde la cinta, pasa por encima de las demás y se queda en su hueco tal como está
+  c.pz.forEach((q,i)=>{const s=q.v,y=s.y,gi=Math.sin(i*5+1)*.02,e=q.rb||still||q.t==null?1:lim(t-q.t);if(e>=1)return en(s.x,y,s.z,gi-(q.rb||q.de==null||!q.de?0:PI),()=>pieza(q.it,0,0,0));
+   const D=[[1,0],[0,1],[-1,0],[0,-1]][q.de],k=suave((e-.08)/.6),x0=-D[0]*q.a,z0=-D[1]*q.a,alto=Math.max(H,q.tope,y)+.1,yy=e<.3?H+(alto-H)*suave(e/.3):alto+(y-alto)*suave((e-.6)/.4),a0=-(q.de%2?q.de-2:0)*PI/2;
+   en(x0+(s.x-x0)*k,yy,z0+(s.z-z0)*k,a0*(1-k)+gi*k-(q.de-(q.de%2?q.de-2:0)+q.g*(1-k))*PI/2,()=>pieza(q.it,0,0,0))})}};
 const falta1=e=>1-suave((e-.1)/.5),vuelta1=g=>g-4*Math.round(g/4);
 function equipo(S,c,t,x=c.x,y=c.y,alza=0){SI=S?.llega?S:null;CI=c;SG=1;nv=0;pila[0].identity();const d=c.k=='robot'||c.k=='salida'?0:c.d;en(x+.5,alza,y+.5,-d*PI/2,()=>{
  if(c.k=='robot')return robot(S,c);const conBanda=c.k!='salida'&&c.k!='fuente'&&c.k!='pulmon';if(conBanda){const k=abertura(S,c);fijo('banda'+k,()=>banda(k))}
@@ -670,7 +675,7 @@ const proyecta=(x,y,h=0)=>{v1.set(x,h,y).project(ojo);return[(v1.x+1)/2*VW,(1-v1
 const rayo=(px,py)=>{v1.set(px/VW*2-1,1-py/VH*2,.5).unproject(ojo).sub(ojo.position).normalize();return[ojo.position,v1]};
 // punto del plano a la altura h que hay bajo un píxel; null si se mira por encima del horizonte
 const pisa=(px,py,h=0)=>{const[o,d]=rayo(px,py),t=(h-o.y)/d.y;return t>0&&t<ojo.far?[o.x+d.x*t,o.z+d.z*t]:null};
-const altura=c=>({cinta:.4,desvio:.45,fuente:.95,salida:.12+capas(c)*PAQ,pulmon:H+.5+Math.ceil(c.p.cap/6)*.17,robot:1.2,maquina:1.12})[c.k]||1.25;
+const altura=c=>({cinta:.4,desvio:.45,fuente:.95,salida:topeP(c.pz)+.03,pulmon:H+.5+Math.ceil(c.p.cap/6)*.17,robot:1.2,maquina:1.12})[c.k]||1.25;
 // equipo que hay bajo un píxel, con la altura del punto tocado
 function toca(px,py,l){const[o,d]=rayo(px,py);let r=null,m=1e9;for(const c of l){let a=0,b=1e9;const e=c.k=='robot'?.12:.03;for(const[p,q,i,s]of[[o.x,d.x,c.x+e,c.x+1-e],[o.y,d.y,0,altura(c)],[o.z,d.z,c.y+e,c.y+1-e]]){const u=(i-p)/(q||1e-9),v=(s-p)/(q||1e-9);a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v))}if(a<=b&&a<m){m=a;r=c}}return r&&{c:r,h:Math.max(0,o.y+d.y*m)}}
 function encuadra(f){cam.x=(f[0]+f[2])/2;cam.y=(f[1]+f[3])/2;cam.zoom=1;cam.libre=false;const P=[];for(const x of[f[0],f[2]])for(const y of[f[1],f[3]])for(const h of[0,1.35])P.push([x,y,h]);
@@ -771,14 +776,13 @@ function prog(g,v,c,z){if(!c.busy)return;const f=1-c.rem/c.tot,a=[c.x+.16,c.y+.8
 function txt(g,q,s,size,col='#fff'){g.font=`600 ${size}px Barlow,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#0c2450';if(col=='#fff')g.strokeText(s,q[0],q[1]);g.fillStyle=col;g.fillText(s,q[0],q[1])}
 // Brazo de dos tramos: interpola en giro y alcance entre la casilla de origen y la de destino
 const ALTO={cinta:.2,desvio:.2,maquina:.78,taladro:.3,envasado:.3,fresadora:.3,prensa:.3,corte:.3,soldadura:.3,pintura:.3,montaje:.34,control:.3,pulmon:.5,fuente:.6,salida:.4};
-const PAQ=.26; // altura de un paquete
 const envol=p=>{p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const m=q=>{const o=[];for(const c of q){while(o.length>1){const a=o[o.length-2],b=o[o.length-1];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0)break;o.pop()}o.push(c)}o.pop();return o};return[...m(p),...m(p.reverse())]};
 // sólido convexo: silueta de todos sus puntos, con brillo metálico, y encima la cara que mira a la cámara
 function solido(g,v,pts,cara,col){const q=envol(pts.map(p=>pr(v,...p))),x=q.map(p=>p[0]),a=Math.min(...x),b=Math.max(...x),m=g.createLinearGradient(a,0,b+.01,0);m.addColorStop(0,shade(col,-.12));m.addColorStop(.35,shade(col,.3));m.addColorStop(1,shade(col,-.42));
  g.beginPath();q.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle=m;g.fill();g.strokeStyle='#1d2531';g.lineWidth=Math.max(.8,v.s*.022);g.lineJoin='round';g.stroke();if(cara)poly(g,v,cara,col,shade(col,-.45),Math.max(.6,v.s*.014))}
 const GIRO=Array.from({length:20},(_,i)=>[Math.cos(i*Math.PI/10),Math.sin(i*Math.PI/10)]);
 function cilindro(g,v,x,y,z,h,r0,r1,col){const a=GIRO.map(([p,q])=>[x+p*r0,y+q*r0,z]),b=GIRO.map(([p,q])=>[x+p*r1,y+q*r1,z+h]);solido(g,v,[...a,...b],b,col)}
-function brazo(g,v,c,k=1){const X=c.x+.5,Y=c.y+.5,pt=(z,g0)=>{const n=S?.cells.get(c.p[z]);if(!n)return null;const x=n.x+.5+g0[0]-X,y=n.y+.5+g0[1]-Y,m=n.pz.length,h=n.k!='salida'?ALTO[n.k]:.12+PAQ*((c.ph==3?Math.max(0,m-1):m>=n.p.pale?0:m)>>2);return[Math.atan2(y,x),Math.hypot(x,y),h]};
+function brazo(g,v,c,k=1){const X=c.x+.5,Y=c.y+.5,pt=(z,g0)=>{const n=S?.cells.get(c.p[z]);if(!n)return null;const s=n.k=='salida'&&huecoRobot(c,n);if(s)g0=[s.x,s.z];const x=n.x+.5+g0[0]-X,y=n.y+.5+g0[1]-Y,h=s?.12+(s.y-BASEP)*1.25:ALTO[n.k];return[Math.atan2(y,x),Math.hypot(x,y),h]};
  const rep=[c.ang??.4,1.1*k,.5*k],A=pt('de',c.g)||rep,Z=pt('a',[0,0])||A;let f=c.ph==1?1-c.rem/c.tot:c.ph==2?1:c.ph==3?c.rem/c.tot:0;f=Math.min(1,Math.max(0,f));f=f*f*(3-2*f);
  let da=Z[0]-A[0];da-=Math.round(da/2/Math.PI)*2*Math.PI;const an=A[0]+da*f,R=A[1]+(Z[1]-A[1])*f,it=c.it[0],z=A[2]+(Z[2]-A[2])*f+Math.sin(Math.PI*f)*.45+(it||c.ph==3&&f>.98?0:c.ph==0?.3:.1);
  // plano del brazo: u avanza hacia la pinza, w es el eje de las articulaciones
@@ -914,7 +918,7 @@ function celda(g,v,c,t){const X=c.x+.5,Y=c.y+.5,fs=Math.max(11,v.s*.36);
   if(v.iso)for(const[a,b]of[[.08,.92],[.92,.08],[.92,.92]])line(g,v,[[c.x+a,c.y+b,.1],[c.x+a,c.y+b,.95]],'#eef3fb',Math.max(1.2,v.s*.06));arrow(g,v,c,c.d,.41,.16,'#ffd21f',.1);for(const o of c.it)if(o.v&&t-o.lt<.5)item(g,v,o,X+DX[c.d]*o.v[0]-DY[c.d]*o.v[1],Y+DY[c.d]*o.v[0]+DX[c.d]*o.v[1],.2);txt(g,pr(v,X,Y,v.iso?.6:0),c.it.length+'/'+c.p.cap,fs)}
  else if(c.k=='fuente'){box(g,v,X,Y,.94,.94,0,.6,'#ffd21f');arrow(g,v,c,c.d,.05,.6,'#101a2b',.24);if(c.s=='bloqueo')lamp(g,v,c,.6)}
  else if(c.k=='salida'){for(const w of[.14,.5,.86])box(g,v,X,c.y+w,.96,.16,0,.07,'#a8713a');box(g,v,X,Y,.96,.96,.07,.05,'#c98d4f');
-  c.pz.forEach((q,i)=>{const cae=still||q.t==null?0:Math.max(0,1-(t-q.t)/.8),k=suave(cae*1.3-.15)*(q.a||0),x=c.x+.28+(i%2)*.44-(q.de==null?0:DX[q.de]*k),y=c.y+.28+((i>>1)%2)*.44-(q.de==null?0:DY[q.de]*k),z=.12+(i>>2)*PAQ+suave(cae*2)*.25;paquete(g,v,x,y,z,.4,PAQ-.02,q,q.bad?'#dc3238':q.ccol)})}}
+  c.pz.forEach(q=>{const cae=still||q.t==null||q.rb?0:Math.max(0,1-(t-q.t)/.8),k=suave(cae*1.3-.15),D=q.de==null?[0,0]:[DX[q.de],DY[q.de]],s=q.v;item(g,v,q.it,X+s.x*(1-k)-D[0]*q.a*k||X+s.x,Y+s.z*(1-k)-D[1]*q.a*k||Y+s.z,.12+(s.y-BASEP)*1.25+suave(cae*2)*.25)})}}
 function setV(){V.iso=iso;const f=V.f||[0,0,W,H];let s;
  if(iso){s=Math.min((VW-20)/((f[2]-f[0])+(f[3]-f[1])),(VH-70)/(((f[2]-f[0])+(f[3]-f[1]))*.56));}
  else s=Math.min((VW-20)/(f[2]-f[0]),(VH-56)/(f[3]-f[1]));
@@ -986,11 +990,11 @@ function fantasma(g,v){const c=ptr?.m;if(!c||!ptr.mv||!ptr.a)return;const[x,y]=p
 const TOOLS=[['sel','Seleccionar'],...Object.entries(K).map(([k,d])=>[k,d.n]),['borrar','Borrar']];
 $('pal').innerHTML=TOOLS.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k==tool}"><canvas width="120" height="88"></canvas>${n}</button>`).join('');
 // la primera vez que hay 3D se retratan los equipos; después se reutilizan los retratos
-const retrato={};
-function icons(){if(g3&&!retrato.cinta)for(const k in K){const c=mkCell(k,0,0,0),q=document.createElement('canvas');q.width=120;q.height=88;if(k=='pulmon')c.it=Array(8).fill({});if(k=='salida')c.pz=Array(13).fill({});if(PROC[k]||k=='taladro'||k=='maquina'){c.it=[{}];if(k!='control'){c.busy=true;c.tot=1;c.rem=k=='prensa'?.8:.5;c.s='trabajo'}else c.res={t:0}}if(k=='envasado')c.out={caja:true};if(k=='robot')c.ang=.35;g3.icono(c,q.getContext('2d'),120,88);retrato[k]=q}
+const retrato={},muestra=(c,n)=>{for(let i=0;i<n;i++)c.pz.push({v:enPale(c.pz,{}),it:{}})};
+function icons(){if(g3&&!retrato.cinta)for(const k in K){const c=mkCell(k,0,0,0),q=document.createElement('canvas');q.width=120;q.height=88;if(k=='pulmon')c.it=Array(8).fill({});if(k=='salida')muestra(c,13);if(PROC[k]||k=='taladro'||k=='maquina'){c.it=[{}];if(k!='control'){c.busy=true;c.tot=1;c.rem=k=='prensa'?.8:.5;c.s='trabajo'}else c.res={t:0}}if(k=='envasado')c.out={caja:true};if(k=='robot')c.ang=.35;g3.icono(c,q.getContext('2d'),120,88);retrato[k]=q}
  for(const b of $('pal').children){const g=b.firstChild.getContext('2d'),k=b.dataset.k;g.clearRect(0,0,120,88);
  if(retrato[k])g.drawImage(retrato[k],0,0);
- else if(K[k]){const c=mkCell(k,0,0,0);if(k=='pulmon')c.it=Array(6).fill({});if(k=='salida')c.pz=Array(7).fill({});const v={iso:true,s:40,ox:60,oy:k=='salida'||k=='cinta'||k=='desvio'?26:39};if(k=='pulmon'){box(g,v,.5,.5,.94,.94,0,.16,'#2c3647');box(g,v,.5,.5,.76,.76,.16,.5,'#ffb52e')}else{if(PROC[k]){v.s=30;v.oy=52;c.it=[{}];if(k=='corte')c.it=[{}];if(k!='control'){c.busy=true;c.tot=1;c.rem=k=='prensa'?.8:.5;c.s='trabajo'}else c.res={t:0}}if(k=='envasado'){v.s=33;v.oy=45;c.out={caja:true}}if(k=='taladro'){v.s=30;v.oy=52;c.it=[{}]}if(k=='robot'){v.s=34;v.oy=46;c.ang=-.5}cell(g,v,c,0);if(k=='robot')brazo(g,v,c,.72)}}
+ else if(K[k]){const c=mkCell(k,0,0,0);if(k=='pulmon')c.it=Array(6).fill({});if(k=='salida')muestra(c,5);const v={iso:true,s:40,ox:60,oy:k=='salida'||k=='cinta'||k=='desvio'?26:39};if(k=='pulmon'){box(g,v,.5,.5,.94,.94,0,.16,'#2c3647');box(g,v,.5,.5,.76,.76,.16,.5,'#ffb52e')}else{if(PROC[k]){v.s=30;v.oy=52;c.it=[{}];if(k=='corte')c.it=[{}];if(k!='control'){c.busy=true;c.tot=1;c.rem=k=='prensa'?.8:.5;c.s='trabajo'}else c.res={t:0}}if(k=='envasado'){v.s=33;v.oy=45;c.out={caja:true}}if(k=='taladro'){v.s=30;v.oy=52;c.it=[{}]}if(k=='robot'){v.s=34;v.oy=46;c.ang=-.5}cell(g,v,c,0);if(k=='robot')brazo(g,v,c,.72)}}
  else{g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.strokeStyle=k==tool?'#101a2b':'#fff';g.beginPath();if(k=='sel'){g.moveTo(46,18);g.lineTo(46,66);g.lineTo(58,55);g.lineTo(76,55);g.closePath()}else{g.moveTo(42,26);g.lineTo(78,62);g.moveTo(78,26);g.lineTo(42,62)}g.stroke()}}}
 function setTool(k){tool=k;elige=null;mover=false;for(const b of $('pal').children)b.setAttribute('aria-pressed',b.dataset.k==k);icons();touch();
  $('msg').textContent=k=='sel'?(edit?`Arrastra un equipo para moverlo, o el fondo para ${en3()&&gesto=='girar'?'girar':'mover'} la planta`:''):k=='borrar'?'Toca un equipo para quitarlo':k=='cinta'?'Arrastra por las casillas para tender la cinta':'Toca una casilla libre para colocar: '+K[k].n.toLowerCase();}
@@ -1113,7 +1117,7 @@ function cambiaGiro(c,e){sobre=+e.value;pintaGiro(c)}
 function botonGiro(c,q){mark();[c.p.gx,c.p.gy,c.p.gz]=GIROS[q];edited();insp()}
 // --- panel de ajustes
 const ponRobot=(z,v)=>{const o=z=='de'?'a':'de';sel.p[z]=v;if(v&&sel.p[o]==v)sel.p[o]=''};
-const pales=c=>{const n=c.pz.length,l=n>=c.p.pale,q=(c.cnt-(l?0:n))/c.p.pale;return`${nf(c.cnt)} ${c.cnt==1?'paquete':'paquetes'} en total: ${nf(q)} ${q==1?'palé completo':'palés completos'} y ${l?0:n} en el que se está llenando. Al llenarse un palé, el siguiente paquete empieza otro.`};
+const pales=c=>{const n=c.pz.length,l=n>=c.p.pale,q=(c.cnt-(l?0:n))/c.p.pale;return`${nf(c.cnt)} ${c.cnt==1?'pieza':'piezas'} en total: ${nf(q)} ${q==1?'palé completo':'palés completos'} y ${l?0:n} en el que se está llenando. Al llenarse un palé, la siguiente pieza empieza otro.`};
 const mision=c=>!c.p.de||!c.p.a?'Elige de dónde coge las piezas y dónde las deja. Llega hasta dos casillas de distancia.':`${{todas:'Coge todas las piezas',ok:'Coge las piezas buenas',mal:'Coge las piezas defectuosas'}[c.p.que]||'Coge las piezas de tipo '+c.p.que} de ${tag(c.p.de)} y las deja en ${tag(c.p.a)}${S.exits(S.cells.get(c.p.de)).some(d=>S.valid(S.cells.get(c.p.de),d))?'. Las que no coja siguen su camino.':'.'}`;
 function insp(){const c=sel,el=$('insp');if(elige||mover)setTool('sel');
  if(!c){el.innerHTML=`<h2>${S.lista.length?'Toca un equipo para '+(edit?'editarlo':'ajustarlo'):edit?'Empieza por una entrada':'La planta está vacía'}</h2><p class="note">${edit?`Coloca los equipos con la barra de la izquierda y únelos arrastrando con «Cinta». La flecha de cada uno indica por dónde salen las piezas. Un círculo rojo con «!» avisa de que una salida no llega a ningún sitio. Para mover un equipo, elige «Seleccionar» y arrástralo a una casilla libre. Al arrastrar el fondo, la planta gira o se mueve según el botón que tengas marcado sobre ella; con dos dedos o con la rueda del ratón la acercas y la alejas.`:'Aquí puedes cambiar cómo trabaja cada equipo (tiempos, velocidades, averías) y programar su arranque o paro. Para añadir, mover, girar o eliminar equipos, pulsa «Editar planta».'}</p>`;return}
