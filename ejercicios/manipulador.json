@@ -1,0 +1,145 @@
+{
+ "prog": [],
+ "lay": [
+  [
+   "fuente",
+   0,
+   3,
+   0,
+   {
+    "cada": 15,
+    "vari": 10,
+    "tipos": [
+     {
+      "t": "A",
+      "f": "bloque",
+      "s": "l",
+      "c": "azul",
+      "w": 50
+     },
+     {
+      "t": "B",
+      "f": "ele",
+      "s": "l",
+      "c": "ambar",
+      "w": 50
+     }
+    ]
+   }
+  ],
+  [
+   "cinta",
+   1,
+   3,
+   0
+  ],
+  [
+   "taladro",
+   2,
+   3,
+   0,
+   {
+    "t": 4,
+    "agu": [
+     [
+      -55,
+      50
+     ],
+     [
+      55,
+      50
+     ]
+    ]
+   },
+   "Taladro cara 1"
+  ],
+  [
+   "cinta",
+   3,
+   3,
+   0
+  ],
+  [
+   "manipulador",
+   4,
+   3,
+   0,
+   {
+    "gx": 90,
+    "t": 8
+   },
+   "Volcar de lado"
+  ],
+  [
+   "cinta",
+   5,
+   3,
+   0
+  ],
+  [
+   "fresadora",
+   6,
+   3,
+   0,
+   {
+    "t": 9,
+    "ancho": "p"
+   },
+   "Fresado cara 2"
+  ],
+  [
+   "cinta",
+   7,
+   3,
+   0
+  ],
+  [
+   "manipulador",
+   8,
+   3,
+   0,
+   {
+    "gx": 0,
+    "gy": 90,
+    "gz": 45,
+    "t": 9
+   },
+   "Poner de pie"
+  ],
+  [
+   "cinta",
+   9,
+   3,
+   0
+  ],
+  [
+   "pintura",
+   10,
+   3,
+   0,
+   {
+    "t": 8,
+    "color": "verde"
+   },
+   "Pintura"
+  ],
+  [
+   "cinta",
+   11,
+   3,
+   0
+  ],
+  [
+   "salida",
+   12,
+   3,
+   0,
+   {},
+   "Almacén"
+  ]
+ ],
+ "tam": [
+  13,
+  8
+ ]
+}
