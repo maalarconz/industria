@@ -99,6 +99,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
 
 <style>
 .cmp{border-top:1px solid var(--line);padding-block:28px 40px}
+.fotos{display:grid;gap:4px 36px}@media(min-width:860px){.fotos{grid-template-columns:1fr 1fr}}.fotos h3{font-size:18px;margin:18px 0 0}.fotos h4{font-size:16px;font-weight:500;margin:10px 0 0}.fila{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.fila figure{margin:0;width:150px}.fila canvas{display:block;width:150px;height:113px;background:var(--floor);border-radius:6px}.fila figcaption{font-size:15px;color:var(--soft);margin-top:4px;line-height:1.3}
 .r{margin-top:18px}.r p{margin:0;display:flex;justify-content:space-between;gap:12px}.r p b{font-size:22px;white-space:nowrap}
 .r .bar{height:22px;margin:4px 0}.r i{background:var(--act)}
 .pri{background:var(--act);color:var(--bg);border-color:var(--act);font-weight:600}
@@ -107,6 +108,8 @@ body:not(.avanzado) .solo-avz{display:none!important}
  <p class="note">Simula al instante el turno con la planta actual, tras 30 minutos de arranque que no cuentan. Cambia algo, vuelve a simular y compara.</p>
  <div class="bt"><button class="pri" id="turno">Simular 8 horas</button><button id="limpiar">Borrar pruebas</button></div>
  <div id="runs"></div>
+ <h2 style="margin-top:32px">Qué entra y qué sale</h2><p class="note">Cada pieza que sale se muestra terminada y sin embalaje. Las imágenes cambian con la planta.</p>
+ <div id="fotos" class="fotos" aria-live="polite"></div>
  <h2 style="margin-top:32px">Guardar o abrir la planta</h2><p class="note">Se guarda en un archivo JSON con la planta completa, incluidos el programa y los carteles.</p>
  <div class="bt"><button class="pri" id="guardar2">Guardar</button><button id="abrir2">Abrir</button></div><p class="note" id="fmsg" aria-live="polite"></p></div>
  <p class="note">Modelo simplificado para aprender y comparar: una casilla equivale a 1 m, los tiempos varían de forma triangular y las averías de forma exponencial. Los datos de los ejemplos son inventados.</p>
@@ -507,7 +510,7 @@ function mkSim(layout,seed=7,prog=[],on=true){
       if(!c.busy){const need=c.k=='montaje'?(c.p.receta=='AB'?2:c.p.num):1;if(c.it.length>=need){c.busy=true;if(c.k=='atornilladora'){const o=c.it[0];c.tor=atornillables(o);c.pasa=!c.tor.length;if(!c.pasa)o.cu=aSolido(o)}else c.pasa=c.k=='soldadura'&&!soldable(c.it[0]);c.rem=c.tot=c.pasa?Math.max(DT,c.it[0].la?c.it[0].lT:0):tri(c.p.t*(c.k=='taladro'?c.p.agu.length:c.k=='atornilladora'?c.tor.length:1),c.p.vari)}}
       if(c.busy){c.s=c.pasa?'espera':'trabajo';c.rem-=DT;
        if(K[c.k].p.fallo&&!c.pasa)falla(c);
-       if(c.rem<=0){c.busy=false;const o=c.it[c.k=='montaje'?baseMont(c):0];if(c.k=='manipulador'){if(c.p.gx%360||c.p.gy%360||c.p.gz%360){const s=aSolido(o);o.cu=posa(s,mm(girado(c.p),s.R))}}else if(c.k=='atornilladora'){if(!c.pasa){c.rt=o.cu.ma[c.tor.at(-1)].r;o.cu=atornillaS(o.cu,c.tor)}}else if(c.k=='soldadura'){if(!c.pasa)o.cu=sueldaS(o.cu,1)}else if(c.k=='torneado'){if(torneable(o))o.cu=torneaS(aSolido({...o,g:0}),c.p)}else if(c.k=='montaje'){const m=planMont(c);o.born=Math.min(...c.it.map(i=>i.born));o.color=o.col||o.color;o.col=null;o.cu=m.cu}else if(o.cu)trabaja(c,o);else if(c.k=='control'){o.bad=rnd()*100<c.p.rech;c.res={bad:o.bad,t:S.t}}else if(c.k=='taladro'){const h=taladros(o,c.p).filter(q=>q&&!o.hu?.some(e=>e+''==q+''));if(h.length)o.hu=[...(o.hu||[]),...h]}else if(c.k=='fresadora'){const l=ranuras(o,c.p).filter(q=>tocaPieza(o,q)&&!o.ra?.some(e=>e+''==q+''));o.ra=[...(o.ra||[]),...l];o.pf=Math.max(o.pf||0,HONDO[c.p.prof][1])}if(c.k=='envasado'){o.cj=o.cu?[Math.max(.3,2*o.cu.hx+.03),Math.max(.2,o.cu.h+.02),Math.max(.28,2*o.cu.hz+.03)]:null;o.cu=null;o.ccorte=1}if(MARCA[c.k])o[MARCA[c.k]]=1;if(c.k=='pintura'){o[o.caja?'ccol':'col']=TINTE[c.p.color];if(o.cu)o.cu=pintaTor(o.cu,TINTE[c.p.color],1)}if(c.k!='manipulador'&&!c.pasa)o.g++;c.it=[];if(c.k=='corte'){const n=c.p.trozos,L=largoDe(o);for(let i=1;i<n;i++)c.cola.push({...rebana(o,1-(i+1)/n,1-i/n),id:S.id++});c.out=rebana(o,1-1/n,1);[c.out,...c.cola].forEach((q,i)=>{q.vx=q.vq=L/2-L/n*(i+.5)+(i?-.018:.018)})}else c.out=o}
+       if(c.rem<=0){c.busy=false;const o=c.it[c.k=='montaje'?baseMont(c):0];if(c.k=='manipulador'){if(c.p.gx%360||c.p.gy%360||c.p.gz%360){const s=aSolido(o);o.cu=posa(s,mm(girado(c.p),s.R))}}else if(c.k=='atornilladora'){if(!c.pasa){c.rt=o.cu.ma[c.tor.at(-1)].r;o.cu=atornillaS(o.cu,c.tor)}}else if(c.k=='soldadura'){if(!c.pasa)o.cu=sueldaS(o.cu,1)}else if(c.k=='torneado'){if(torneable(o))o.cu=torneaS(aSolido({...o,g:0}),c.p)}else if(c.k=='montaje'){const m=planMont(c);if(c.it.some(i=>i.sin)){const l=c.it.map(i=>i.sin||i),q={...c,it:l,plan:null},z=l[baseMont(q)];o.sin={...z,color:z.col||z.color,col:null,cu:planMont(q).cu}}o.born=Math.min(...c.it.map(i=>i.born));o.color=o.col||o.color;o.col=null;o.cu=m.cu}else if(o.cu)trabaja(c,o);else if(c.k=='control'){o.bad=rnd()*100<c.p.rech;c.res={bad:o.bad,t:S.t}}else if(c.k=='taladro'){const h=taladros(o,c.p).filter(q=>q&&!o.hu?.some(e=>e+''==q+''));if(h.length)o.hu=[...(o.hu||[]),...h]}else if(c.k=='fresadora'){const l=ranuras(o,c.p).filter(q=>tocaPieza(o,q)&&!o.ra?.some(e=>e+''==q+''));o.ra=[...(o.ra||[]),...l];o.pf=Math.max(o.pf||0,HONDO[c.p.prof][1])}if(c.k=='envasado'){o.sin=o.sin||{...o};o.cj=o.cu?[Math.max(.3,2*o.cu.hx+.03),Math.max(.2,o.cu.h+.02),Math.max(.28,2*o.cu.hz+.03)]:null;o.cu=null;o.ccorte=1}if(MARCA[c.k])o[MARCA[c.k]]=1;if(c.k=='pintura'){o[o.caja?'ccol':'col']=TINTE[c.p.color];if(o.cu)o.cu=pintaTor(o.cu,TINTE[c.p.color],1)}if(c.k!='manipulador'&&!c.pasa)o.g++;c.it=[];if(c.k=='corte'){const n=c.p.trozos,L=largoDe(o),tr=(a,b)=>({...rebana(o,a,b),...(o.sin?{sin:rebana(o.sin,a,b)}:{})});for(let i=1;i<n;i++)c.cola.push({...tr(1-(i+1)/n,1-i/n),id:S.id++});c.out=tr(1-1/n,1);[c.out,...c.cola].forEach((q,i)=>{q.vx=q.vq=L/2-L/n*(i+.5)+(i?-.018:.018)})}else c.out=o}
       }else c.s='espera'}}
    }
    if(c.k!='salida')wip+=c.it.length+c.cola.length+(c.out&&c.k!='fuente'?1:0);
@@ -518,6 +521,11 @@ function mkSim(layout,seed=7,prog=[],on=true){
  for(const a of layout)S.put(mkCell(...a));
  S.setProg(prog);
  S.tick=0;return S}
+// piezas distintas que llegan a cada salida, sin embalaje. Se calcula con la misma planta, sin averías, defectos ni programa, y con todos los tipos en la misma proporción
+function productos(lay,max=6){const L=JSON.parse(JSON.stringify(lay)).filter(c=>c[0]!='cartel');let lento=0;for(const[k,,,,p]of L){if(k=='fuente'){p.vari=0;for(const z of p.tipos)z.w=1;lento=Math.max(lento,p.cada*p.tipos.length)}if('fallo'in p)p.fallo=0;if(k=='control')p.rech=0}
+ const S=mkSim(L,42),R=S.lista.filter(c=>c.k=='salida').map(c=>({c,n:0,l:new Map()})),calma=Math.max(300,6*lento);let ult=null;
+ return{l:R,paso(s){for(const fin=S.t+s;S.t<fin;){S.step();for(const r of R)if(r.c.cnt>r.n){for(const{it}of r.c.pz.slice(r.n-r.c.cnt)){const o=it.sin||it,k=JSON.stringify([o.forma,o.tam,o.col||o.color,o.corte,o.rec,o.hu,o.ra,o.pf,o.est,o.cu&&[o.cu.b,o.cu.ops,o.cu.ma,o.cu.R]]);if(!r.l.has(k)){r.l.set(k,r.l.size<max?o:null);if(r.l.size<=max)ult=S.t}}r.n=r.c.cnt}}
+  return S.t>7200||ult!=null&&S.t-ult>calma}}}
 const L=(x,y,X,Y)=>{const o=[],d=X>x?0:Y>y?1:X<x?2:3;for(;;){o.push(['cinta',x,y,d]);if(x==X&&y==Y)return o;x+=DX[d];y+=DY[d]}};
 const B=(x,y,d)=>['cinta',x,y,d];
 const Q=(c,m,v,op='>=',t=0)=>({c,m,op,v,t});
@@ -837,7 +845,7 @@ return{cam,encuadra,acerca,gira,mueve,proyecta,pisa,toca,talla,coloca,altura,mid
  // retrato de una pieza para el panel de la entrada
  retrato(it,g,w,h){this.icono(null,g,w,h,it)},
  // miniatura de un equipo para la paleta
- icono(c,g,w,h,it){const z=[VW,VH,{...cam}];R.setPixelRatio(1);R.setSize(w*2,h*2,false);aw=0;VW=w;VH=h;planta.visible=false;nl=0;abre();nb=0;for(const b of brillos)b.visible=false;if(it){nv=0;pila[0].identity();if(it.guia){caja(.86,.03,.62,.5,.184,.56,'#39424f');for(const s of[.24,.88])caja(.86,.05,.025,.5,.19,s,'#c9d0d8');for(const s of[.2,.5,.8])forma('flecha',.7,1,.7,s,.202,.79,'#ffffff','l')}pieza(it,.5,.2,.5)}else equipo(null,c,0);finLonas();cierra();const a=it?.55:altura(c),k=c?.k=='robot';Object.assign(cam,it?.guia?{az:-.5,el:.5,x:.5,y:.52,base:1.12,zoom:1}:it?{az:-.5,el:.75,x:.5,y:.5,base:.85,zoom:1}:{az:-.6,el:.5,x:.5+(k?.35:0),y:.5+(k?.1:0),base:k?4.4:c.k=='cinta'||c.k=='desvio'||c.k=='salida'?2.5:3.1,zoom:1});coloca();if(!it)ojo.position.y+=a/2-.25;ojo.updateMatrixWorld();R.render(E,ojo);g.clearRect(0,0,w,h);g.drawImage(lienzo,0,0,w,h);[VW,VH]=z;Object.assign(cam,z[2]);coloca()}}}
+ icono(c,g,w,h,it){const z=[VW,VH,{...cam}];R.setPixelRatio(1);R.setSize(w*2,h*2,false);aw=0;VW=w;VH=h;planta.visible=false;nl=0;abre();nb=0;for(const b of brillos)b.visible=false;if(it){nv=0;pila[0].identity();if(it.guia){caja(.86,.03,.62,.5,.184,.56,'#39424f');for(const s of[.24,.88])caja(.86,.05,.025,.5,.19,s,'#c9d0d8');for(const s of[.2,.5,.8])forma('flecha',.7,1,.7,s,.202,.79,'#ffffff','l')}pieza(it,.5,it.lejos?.3-altoDe(it)/2:.2,.5)}else equipo(null,c,0);finLonas();cierra();const a=it?.55:altura(c),k=c?.k=='robot';Object.assign(cam,it?.guia?{az:-.5,el:.5,x:.5,y:.52,base:1.12,zoom:1}:it?{az:-.5,el:it.lejos?.55:.75,x:.5,y:.5,base:.85*(it.lejos||1),zoom:1}:{az:-.6,el:.5,x:.5+(k?.35:0),y:.5+(k?.1:0),base:k?4.4:c.k=='cinta'||c.k=='desvio'||c.k=='salida'?2.5:3.1,zoom:1});coloca();if(!it)ojo.position.y+=a/2-.25;ojo.updateMatrixWorld();R.render(E,ojo);g.clearRect(0,0,w,h);g.drawImage(lienzo,0,0,w,h);[VW,VH]=z;Object.assign(cam,z[2]);coloca()}}}
 </script>
 <script>{
 // ---------- Interfaz ----------
@@ -848,7 +856,7 @@ const dur=s=>s==null?'–':s<60?nf(s)+' s':s<3600?nf(s/60,1)+' min':nf(s/3600,1)
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let S,tool='sel',sel=null,elige=null,mover=false,edit=false,play=!still,speed=5,iso=true,zoom=1,pan=[0,0],ldir=0,hist=[],runs=[],lastLay=null,abierta=-1;
 const KEY='simproc1';
-const full=()=>({tam:[W,H],lay:S.save(),prog:S.prog,on:S.on}),persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({...full(),runs}))}catch(e){}};
+const full=()=>({tam:[W,H],lay:S.save(),prog:S.prog,on:S.on}),persist=()=>{pideFotos();try{localStorage.setItem(KEY,JSON.stringify({...full(),runs}))}catch(e){}};
 function check(a,W,H){if(!Array.isArray(a)||a.length>W*H)throw 0;const l=a.map(c=>{let[k,x,y,d,p,n]=c;if(k=='maquina')for(const[q,e]of[['envasado',/^envasad/i],['prensa',/^prensa/i],['soldadura',/^soldad/i],['fresadora',/^fresa/i],['taladro',/^taladr/i],['atornilladora',/^atornill/i],['corte',/^(cort|sierra)/i],['manipulador',/^manipul/i],['montaje',/^(montaje|ensambla)/i],['torneado',/^torn/i],['pintura',/^pint/i]])if(e.test(n))k=q;if(!Object.hasOwn(K,k)||!(x>=0&&x<W&&y>=0&&y<H)||x%1||y%1||![0,1,2,3].includes(d||0))throw 0;
  const q={};if(k=='fuente')q.tipos=limpiaTipos(p?.tipos,p?.mezcla);if(k=='taladro')q.agu=limpiaAgu(p?.agu);if(k=='fresadora')q.cor=limpiaCor(p?.cor);if(k=='torneado')q.per=limpiaPer(p?.per);if(k=='cartel')q.txt=limpiaCartel(p?.txt).trim();for(const[a,e]of Object.entries(K[k].p)){const v=p?.[a];if(v==null||a in q)continue;if(e[1]=='cel'){q[a]=String(v);continue}if(typeof e[1]=='object'){if(Object.hasOwn(e[1],v))q[a]=String(v)}else if(isFinite(v))q[a]=Math.min(e[2],Math.max(e[1],+v))}
  return[k,x,y,d||0,q,String(!n||k=='pulmon'&&n=='Pulmón'?K[k].n:n).slice(0,24)]});
@@ -1124,7 +1132,7 @@ function dibuja3(g){if(!g3){txt(g,[VW/2,VH/2],'Cargando la vista 3D…',16);retu
   if(S.falta(c)&&c!=f?.c){const q=P(c.x+.5,c.y+.5,.6);if(!dentro(q))continue;const z=VW<500?7:10;g.beginPath();g.arc(q[0],q[1],z,0,7);g.fillStyle='#dc3238';g.fill();txt(g,q,'!',z*1.5,'#ffffff')}}}
 async function carga3(){try{const plazo=new Promise((_,n)=>setTimeout(()=>n(Error('tiempo')),20000)),T=await Promise.race([import(TRES),plazo]);g3=crea3D(T,$('gl'),{still,colorDe,cintaDe,mezcla,luces:LUZ});if(VW)g3.talla(VW,VH);g3.porDefecto();if(iso)fit();if(!edit&&!$('msg').textContent&&iso)$('msg').textContent='Arrastra para girar la vista. Con dos dedos o la rueda, la acercas'}
  catch(e){console.warn('Vista 3D no disponible:',e);g3=false;$('msg').textContent='No se ha podido cargar la vista 3D. Se muestra el dibujo sencillo'}
- modo();icons();if(sel?.k=='fuente')retrataTipos(sel)}
+ modo();icons();if(sel?.k=='fuente')retrataTipos(sel);pideFotos()}
 // según la vista, muestra u oculta el lienzo 3D y los botones de girar o mover
 function modo(){$('gl').classList.toggle('no',!en3());$('gesto').hidden=!en3();touch()}
 $('gesto').onclick=e=>{const v=e.target.dataset?.g;if(!v)return;gesto=v;for(const b of $('gesto').children)b.setAttribute('aria-pressed',b.dataset.g==v);if(tool=='sel')setTool('sel')};
@@ -1401,7 +1409,7 @@ $('reglas').onchange=e=>{const id=e.target.id,v=e.target.value;if(!id.startsWith
 const HUELLAS=['b1c8b35ca1049d53a7e173b8cc96904a6b38d32962ee8235011ec896bf03269c','4a85d7e0c48c18a03058f1d019ceaa943337debe38865f78b615bc3669f7ca64'];
 let avanzado=false,bajar=null;const oculto=v=>v.startsWith('*');
 async function esClave(t){try{t=t.replace(/^\*/,'').trim().toLowerCase();if(!t)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return HUELLAS.includes([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(_){return false}}
-function setAvanzado(v){avanzado=v;document.body.classList.toggle('avanzado',v);$('avz').hidden=!v;if(!v&&abierta>=0){abierta=-1;drawProg()}ajustaProg();if(v)bajar=window.claude?.use?.('downloads')}
+function setAvanzado(v){avanzado=v;document.body.classList.toggle('avanzado',v);$('avz').hidden=!v;if(!v&&abierta>=0){abierta=-1;drawProg()}ajustaProg();if(v)pideFotos();if(v)bajar=window.claude?.use?.('downloads')}
 $('saliravz').onclick=()=>setAvanzado(false);
 // panel del cartel: el texto se ve mientras se escribe. La palabra clave no se queda: el cartel vuelve a lo que decía y, si estaba vacío, se quita
 let pendiente=null;
@@ -1411,6 +1419,21 @@ function editaCartel(c,el){const v=$('p-txt');let antes=c.p.txt,marcado=false;co
   else if(oculto(t)){v.value=antes;v.classList.remove('oculto');$('msg').textContent='Palabra no reconocida'}else{antes=c.p.txt;marcado=false}})};el.onchange=confirma;pendiente=confirma;
  el.onkeydown=e=>{if(e.target==v&&e.key=='Enter')v.blur()};
  el.onclick=e=>{const i=e.target.id;if(i=='mover')aMover();else if(i=='girar')turn();else if(i=='quitar')kill()}}
+
+// --- imágenes de lo que entra y lo que sale, solo en el modo avanzado
+let fotoK='',fotoT=0;
+function pideFotos(){if(!avanzado)return;clearTimeout(fotoT);fotoT=setTimeout(hazFotos,400)}
+function hazFotos(){const lay=S.save().filter(c=>c[0]!='cartel'),k=JSON.stringify([lay,!!g3]);if(k==fotoK||!avanzado)return;fotoK=k;const P=productos(lay),el=$('fotos');el.setAttribute('aria-busy',true);
+ // se calcula a ratos para que la planta no se pare
+ const sigue=()=>{if(k!=fotoK||!avanzado){if(k==fotoK)fotoK='';return}const t=performance.now();let fin;do fin=P.paso(20);while(!fin&&performance.now()-t<12);if(!fin){setTimeout(sigue,8);return}
+  const E=S.lista.filter(c=>c.k=='fuente').map(c=>({n:c.n,l:c.p.tipos.map(q=>({o:deTipo(q,0),t:`Tipo ${q.t}: ${FORMAS[q.f].toLowerCase().replace(/ l$/,' L')}`}))})),A=P.l.filter(r=>r.l.size).map(r=>({n:r.c.n,mas:[...r.l.values()].filter(o=>!o).length,l:[...r.l.values()].filter(Boolean).map(o=>({o:{...o,bad:false,la:0,lg:0}}))})),
+   lado=o=>{const[a,b]=mitad(o);return Math.hypot(2*a,2*b,altoDe(o))},L=Math.max(1,...[...E,...A].flatMap(g=>g.l).map(q=>lado(q.o)/.46));
+  const col=(tit,G,no)=>{const d=document.createElement('div');d.innerHTML=`<h3>${tit}</h3>`;if(!G.length)d.insertAdjacentHTML('beforeend',`<p class="note">${no}</p>`);
+   for(const g of G){const f=document.createElement('div'),vistas=new Set;f.className='fila';d.insertAdjacentHTML('beforeend',`<h4>${esc(g.n)}</h4>`);
+    for(const{o,t}of g.l){const c=document.createElement('canvas');c.width=300;c.height=226;const x=c.getContext('2d');if(g3){g3.retrato({...o,lejos:L},x,300,226);ld=0}else item(x,{iso:true,s:310/L,ox:150,oy:113+altoDe(o)*205/L},{...o,la:0,lg:0},0,0,0);const u=c.toDataURL();if(!t&&vistas.has(u))continue;vistas.add(u);c.setAttribute('role','img');c.setAttribute('aria-label',t||'Pieza terminada en '+g.n);const F=document.createElement('figure');F.append(c);if(t){const p=document.createElement('figcaption');p.textContent=t;F.append(p)}f.append(F)}
+    d.append(f);if(g.mas)d.insertAdjacentHTML('beforeend',`<p class="note">Y ${g.mas} ${g.mas==1?'variante':'variantes'} más.</p>`)}return d};
+  el.replaceChildren(col('Lo que entra',E,'La planta no tiene ninguna entrada.'),col('Lo que sale',A,'Con la planta actual no llega ninguna pieza a una salida.'));el.setAttribute('aria-busy',false)};
+ sigue()}
 
 // --- comparación de turnos
 function diff(a,b,A,B){if(!a)return B.prog.length?(B.on?'Con programa':'Con el programa apagado'):'Planta de partida';[a,b]=[a,b].map(l=>l.filter(c=>c[0]!='cartel'));const key=l=>l.map(c=>c.slice(0,4).join()).sort().join(';');if(key(a)!=key(b))return'Cambio en el trazado';const o=[];if(A.on!=B.on)o.push(B.on?'Programa encendido':'Programa apagado');else if(JSON.stringify(A.prog)!=JSON.stringify(B.prog))o.push('Cambio en el programa');
