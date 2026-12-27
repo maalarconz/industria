@@ -57,7 +57,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
  </div>
  <div class="w">
   <div class="tam" role="group" aria-label="Tamaño de la cuadrícula"><div>Columnas <button id="menosW" aria-label="Quitar una columna">−</button><output id="nW">12</output><button id="masW" aria-label="Añadir una columna">+</button></div><div>Filas <button id="menosH" aria-label="Quitar una fila">−</button><output id="nH">8</output><button id="masH" aria-label="Añadir una fila">+</button></div></div>
-  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog" class="solo-avz" aria-pressed="false" aria-controls="prog">Programa</button><button id="guardar" class="solo-avz">Guardar</button><button id="abrir" class="solo-avz">Abrir</button><input type="file" id="fich" accept=".json,application/json" aria-label="Archivo de la planta" hidden></div>
+  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog" class="solo-avz" aria-pressed="false" aria-controls="prog">Programa</button><button id="guardar" class="solo-avz">Guardar JSON</button><button id="abrir" class="solo-avz">Abrir JSON</button><input type="file" id="fich" accept=".json,application/json" aria-label="Archivo de la planta" hidden></div>
  </div>
 </div>
 <style>
@@ -109,8 +109,10 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:600}details{
  <p class="note">Simula al instante el turno con la planta actual, tras 30 minutos de arranque que no cuentan. Cambia algo, vuelve a simular y compara.</p>
  <div class="bt"><button class="pri" id="turno">Simular 8 horas</button><button id="limpiar">Borrar pruebas</button></div>
  <div id="runs"></div>
- <details class="solo-avz"><summary>Guardar o cargar una planta como texto</summary><p class="note">Es el mismo contenido que el archivo de «Guardar». Para llevar la planta a otro dispositivo sin archivos, copia este texto y cárgalo allí.</p>
- <textarea id="code" aria-label="Texto de la planta" spellcheck="false"></textarea><div class="bt"><button id="copiar">Copiar la planta actual</button><button id="cargar">Cargar este texto</button></div><p class="note" id="cmsg" aria-live="polite"></p></details>
+ <details class="solo-avz"><summary>Guardar o abrir la planta (JSON)</summary><p class="note">El archivo lleva la planta completa, con el programa y los carteles.</p>
+ <div class="bt"><button class="pri" id="guardar2">Guardar archivo JSON</button><button id="abrir2">Abrir archivo JSON</button></div><p class="note" id="fmsg" aria-live="polite"></p>
+ <p class="note" style="margin-top:20px">También puedes llevarla a otro dispositivo sin archivos: copia este texto y cárgalo allí.</p>
+ <textarea id="code" aria-label="Texto de la planta" spellcheck="false"></textarea><div class="bt"><button id="copiar">Copiar como texto</button><button id="cargar">Cargar este texto</button></div><p class="note" id="cmsg" aria-live="polite"></p></details>
  <p class="note" style="margin-top:24px">Modelo simplificado para aprender y comparar: una casilla equivale a 1 m, los tiempos varían de forma triangular y las averías de forma exponencial. Los datos de los ejemplos son inventados.</p>
 </div></div>
 <script id="motor">
@@ -1434,12 +1436,15 @@ $('vista').onclick=()=>{iso=!iso;pan=[0,0];$('vista').textContent=iso?'2D':'3D';
 $('preset').onchange=e=>{const k=e.target.value;if(!k)return;mark();runs=[];lastLay=null;drawRuns();load(PRE[k]);if(k=='nul')setEdit(true);e.target.value='';setTool(k=='nul'?'fuente':'sel');if(!still)setPlay(true)};
 // guardar y abrir la planta en un archivo .json, que también sirve para la carpeta ejercicios/
 const nomFich=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`industria-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`};
-async function guardaFich(){if(!avanzado)return;const di=m=>{$('msg').textContent=m},data=JSON.stringify({app:'industria',version:1,...full()}),filename=nomFich();
+const diFich=m=>{$('msg').textContent=$('fmsg').textContent=m};
+async function guardaFich(){if(!avanzado)return;const di=diFich,data=JSON.stringify({app:'industria',version:1,...full()}),filename=nomFich();
  const d=await bajar;if(d){try{await d.save({filename,data});di('Planta guardada en '+filename)}catch(e){di(e?.code=='declined'?'':'Aquí no se puede guardar el archivo. Prueba en la página web del simulador')}return}
+ // en el iPhone y el iPad, la hoja de compartir permite «Guardar en Archivos»; una descarga puede no funcionar según desde dónde se abra la página
+ if(matchMedia('(pointer:coarse)').matches){const a=new File([data],filename,{type:'application/json'});if(navigator.canShare?.({files:[a]}))try{await navigator.share({files:[a]});di('Planta guardada o compartida: '+filename);return}catch(e){if(e?.name=='AbortError')return}}
  if(window.showSaveFilePicker)try{const h=await showSaveFilePicker({suggestedName:filename,types:[{description:'Planta del simulador',accept:{'application/json':['.json']}}]}),w=await h.createWritable();await w.write(data);await w.close();di('Planta guardada en '+h.name);return}catch(e){if(e?.name=='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);di('Planta descargada: '+filename)}
-$('guardar').onclick=guardaFich;$('abrir').onclick=()=>$('fich').click();
-$('fich').onchange=async e=>{const a=e.target.files[0];e.target.value='';if(!a||!avanzado)return;try{if(a.size>2e6)throw 0;const o=JSON.parse(await a.text());if(o.app&&o.app!='industria')throw 0;const l=leer(o);mark();load(l);setTool('sel');verUndo();$('msg').textContent='Planta abierta: '+a.name}catch(_){$('msg').textContent='Ese archivo no es una planta del simulador. La actual no ha cambiado'}};
+$('guardar').onclick=$('guardar2').onclick=guardaFich;$('abrir').onclick=$('abrir2').onclick=()=>$('fich').click();
+$('fich').onchange=async e=>{const a=e.target.files[0];e.target.value='';if(!a||!avanzado)return;try{if(a.size>2e6)throw 0;const o=JSON.parse(await a.text());if(o.app&&o.app!='industria')throw 0;const l=leer(o);mark();load(l);setTool('sel');verUndo();diFich('Planta abierta: '+a.name)}catch(_){diFich('Ese archivo no es una planta del simulador. La actual no ha cambiado')}};
 $('copiar').onclick=async()=>{const t=JSON.stringify(full());$('code').value=t;try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copiado.'}catch(e){$('code').select();$('cmsg').textContent='Selecciona el texto y cópialo.'}};
 $('cargar').onclick=()=>{try{const l=leer(JSON.parse($('code').value));mark();load(l);$('cmsg').textContent='Planta cargada.'}catch(e){$('cmsg').textContent='Ese texto no es una planta válida. La actual no ha cambiado.'}};
 addEventListener('keydown',e=>{if(avanzado&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()=='s'){e.preventDefault();guardaFich();return}if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}else if(e.key=='r'&&!e.ctrlKey&&!e.metaKey)turn();else if(e.key=='Delete')kill();else if(e.key=='Escape'){if(!ancha.matches&&progAbierto())verProg(false,true);else setTool('sel')}});

@@ -35,7 +35,7 @@ Una casilla equivale a 1 m y el paso de cálculo es de 0,1 s. Los tiempos varía
 
 ## Ejercicios por URL
 
-Los ficheros de `ejercicios/` se abren con `?ejercicio=mecanizado` o con la dirección corta `…/industria/mecanizado`. Para crear uno, entra en el modo avanzado, pulsa «Guardar» y sube el archivo `.json` a esa carpeta con el nombre que quieras.
+Los ficheros de `ejercicios/` se abren con `?ejercicio=mecanizado` o con la dirección corta `…/industria/mecanizado`. Para crear uno, entra en el modo avanzado, pulsa «Guardar JSON» y sube el archivo `.json` a esa carpeta con el nombre que quieras.
 
 ## Uso
 
