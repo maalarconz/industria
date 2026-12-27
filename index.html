@@ -11,7 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,b.n{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
 h2{font-size:26px}
-button,select,input,textarea{font:inherit;color:inherit}
+button,select,input{font:inherit;color:inherit}
 button,select{min-height:44px;border:1px solid var(--line);background:var(--field);border-radius:6px;padding:0 14px;cursor:pointer}
 button:disabled{opacity:.45}
 :focus-visible{outline:3px solid var(--y);outline-offset:2px}
@@ -57,7 +57,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
  </div>
  <div class="w">
   <div class="tam" role="group" aria-label="Tamaño de la cuadrícula"><div>Columnas <button id="menosW" aria-label="Quitar una columna">−</button><output id="nW">12</output><button id="masW" aria-label="Añadir una columna">+</button></div><div>Filas <button id="menosH" aria-label="Quitar una fila">−</button><output id="nH">8</output><button id="masH" aria-label="Añadir una fila">+</button></div></div>
-  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog" class="solo-avz" aria-pressed="false" aria-controls="prog">Programa</button><button id="guardar" class="solo-avz">Guardar JSON</button><button id="abrir" class="solo-avz">Abrir JSON</button><input type="file" id="fich" accept=".json,application/json" aria-label="Archivo de la planta" hidden></div>
+  <div class="run"><button id="play">Pausa</button><div class="seg" id="vel" role="group" aria-label="Velocidad"></div><button id="editar" aria-pressed="false">Editar planta</button><button id="reset">Reiniciar</button><button id="undo">Deshacer</button><button id="irprog" class="solo-avz" aria-pressed="false" aria-controls="prog">Programa</button><button id="guardar" class="solo-avz">Guardar</button><button id="abrir" class="solo-avz">Abrir</button><input type="file" id="fich" accept=".json,application/json" aria-label="Archivo de la planta" hidden></div>
  </div>
 </div>
 <style>
@@ -102,18 +102,14 @@ body:not(.avanzado) .solo-avz{display:none!important}
 .r{margin-top:18px}.r p{margin:0;display:flex;justify-content:space-between;gap:12px}.r p b{font-size:22px;white-space:nowrap}
 .r .bar{height:22px;margin:4px 0}.r i{background:var(--act)}
 .pri{background:var(--act);color:var(--bg);border-color:var(--act);font-weight:600}
-textarea{width:100%;height:110px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:10px;font-size:16px}
-summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:600}details{margin-top:24px}
 </style>
-<div class="cmp"><div class="w"><h2>Comparar cambios en un turno de 8 horas</h2>
+<div class="cmp"><div class="w"><div class="solo-avz"><h2>Comparar cambios en un turno de 8 horas</h2>
  <p class="note">Simula al instante el turno con la planta actual, tras 30 minutos de arranque que no cuentan. Cambia algo, vuelve a simular y compara.</p>
  <div class="bt"><button class="pri" id="turno">Simular 8 horas</button><button id="limpiar">Borrar pruebas</button></div>
  <div id="runs"></div>
- <details class="solo-avz"><summary>Guardar o abrir la planta (JSON)</summary><p class="note">El archivo lleva la planta completa, con el programa y los carteles.</p>
- <div class="bt"><button class="pri" id="guardar2">Guardar archivo JSON</button><button id="abrir2">Abrir archivo JSON</button></div><p class="note" id="fmsg" aria-live="polite"></p>
- <p class="note" style="margin-top:20px">También puedes llevarla a otro dispositivo sin archivos: copia este texto y cárgalo allí.</p>
- <textarea id="code" aria-label="Texto de la planta" spellcheck="false"></textarea><div class="bt"><button id="copiar">Copiar como texto</button><button id="cargar">Cargar este texto</button></div><p class="note" id="cmsg" aria-live="polite"></p></details>
- <p class="note" style="margin-top:24px">Modelo simplificado para aprender y comparar: una casilla equivale a 1 m, los tiempos varían de forma triangular y las averías de forma exponencial. Los datos de los ejemplos son inventados.</p>
+ <h2 style="margin-top:32px">Guardar o abrir la planta</h2><p class="note">Se guarda en un archivo JSON con la planta completa, incluidos el programa y los carteles.</p>
+ <div class="bt"><button class="pri" id="guardar2">Guardar</button><button id="abrir2">Abrir</button></div><p class="note" id="fmsg" aria-live="polite"></p></div>
+ <p class="note">Modelo simplificado para aprender y comparar: una casilla equivale a 1 m, los tiempos varían de forma triangular y las averías de forma exponencial. Los datos de los ejemplos son inventados.</p>
 </div></div>
 <script id="motor">
 // ---------- Motor de simulación (sin interfaz) ----------
@@ -1401,7 +1397,7 @@ $('reglas').onchange=e=>{const id=e.target.id,v=e.target.value;if(!id.startsWith
 
 // --- modo avanzado: se entra escribiendo una palabra clave en un cartel, y se sale con «Salir» o al recargar.
 // Aquí solo están las huellas SHA-256 de las palabras, en minúsculas y sin espacios alrededor; nunca en claro.
-// Lo que lleva la clase «solo-avz» (programar, guardar y abrir) solo se ve en ese modo.
+// Lo que lleva la clase «solo-avz» (programar, comparar turnos, guardar y abrir) solo se ve en ese modo.
 const HUELLAS=['b1c8b35ca1049d53a7e173b8cc96904a6b38d32962ee8235011ec896bf03269c','4a85d7e0c48c18a03058f1d019ceaa943337debe38865f78b615bc3669f7ca64'];
 let avanzado=false,bajar=null;const oculto=v=>v.startsWith('*');
 async function esClave(t){try{t=t.replace(/^\*/,'').trim().toLowerCase();if(!t)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return HUELLAS.includes([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(_){return false}}
@@ -1445,8 +1441,6 @@ async function guardaFich(){if(!avanzado)return;const di=diFich,data=JSON.string
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);di('Planta descargada: '+filename)}
 $('guardar').onclick=$('guardar2').onclick=guardaFich;$('abrir').onclick=$('abrir2').onclick=()=>$('fich').click();
 $('fich').onchange=async e=>{const a=e.target.files[0];e.target.value='';if(!a||!avanzado)return;try{if(a.size>2e6)throw 0;const o=JSON.parse(await a.text());if(o.app&&o.app!='industria')throw 0;const l=leer(o);mark();load(l);setTool('sel');verUndo();diFich('Planta abierta: '+a.name)}catch(_){diFich('Ese archivo no es una planta del simulador. La actual no ha cambiado')}};
-$('copiar').onclick=async()=>{const t=JSON.stringify(full());$('code').value=t;try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copiado.'}catch(e){$('code').select();$('cmsg').textContent='Selecciona el texto y cópialo.'}};
-$('cargar').onclick=()=>{try{const l=leer(JSON.parse($('code').value));mark();load(l);$('cmsg').textContent='Planta cargada.'}catch(e){$('cmsg').textContent='Ese texto no es una planta válida. La actual no ha cambiado.'}};
 addEventListener('keydown',e=>{if(avanzado&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()=='s'){e.preventDefault();guardaFich();return}if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}else if(e.key=='r'&&!e.ctrlKey&&!e.metaKey)turn();else if(e.key=='Delete')kill();else if(e.key=='Escape'){if(!ancha.matches&&progAbierto())verProg(false,true);else setTool('sel')}});
 
 let last=0,acc=0,ls=0,lp=0,ld=0;
