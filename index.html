@@ -1448,9 +1448,11 @@ function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*s
 let ini=PRE.pro;const start=d=>{try{const s=d?.lay?d:JSON.parse(localStorage.getItem(KEY)||'null');if(s?.lay?.length){ini=leer(s);runs=Array.isArray(s.runs)?s.runs:[]}}catch(e){}
  load(ini);if(!S.lista.length)setEdit(true);icons();drawRuns();setPlay(play);requestAnimationFrame(frame);carga3()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>(S?{...full(),runs}:{}));
-// ejercicios/NOMBRE.json se abre con ?ejercicio=NOMBRE (o ?r=NOMBRE desde 404.html)
-const u=new URLSearchParams(location.search),ej=u.get('ejercicio')||u.get('r');
-if(ej&&/^[\w\- ]+$/.test(ej))fetch('ejercicios/'+encodeURIComponent(ej)+'.json',{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json()}).then(d=>{leer(d);start({...d,lay:d.lay})}).catch(()=>{start();$('msg').textContent='No se ha encontrado el ejercicio «'+ej+'»'});
+// ejercicios/NOMBRE.json se abre con ?NOMBRE, ?ejercicio=NOMBRE o ?f=NOMBRE, como en engranajes y polipastos (404.html usa ?r=NOMBRE)
+const u=new URLSearchParams(location.search),ej=(u.get('ejercicio')||u.get('f')||u.get('r')||[...u].find(a=>a[0]&&!a[1])?.[0]||'').trim().replace(/\.json$/i,'').normalize('NFC');
+if(ej)(async()=>{let d;const no=m=>{start();$('msg').textContent=m};if(!/^[\w\-. áéíóúñüÁÉÍÓÚÑÜ]+$/.test(ej)||ej.includes('..'))return no('Ese nombre de ejercicio no es válido');
+ try{const q=await fetch('ejercicios/'+encodeURIComponent(ej)+'.json',{cache:'no-store'});if(!q.ok)return no('No se ha encontrado el ejercicio «'+ej+'»');d=await q.json();if(Array.isArray(d))d={lay:d};leer(d)}catch(e){return no(d?'El fichero «'+ej+'» no es una planta del simulador':'No se ha podido leer el ejercicio «'+ej+'»')}
+ start(d);$('msg').textContent='Ejercicio «'+ej+'» cargado';if(u.get('r'))try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+encodeURIComponent(ej)+location.hash)}catch(e){}})();
 else hot?.ready?hot.ready(start):start(hot?.data);
 document.fonts?.ready.then(icons);
 setAvanzado(false);
