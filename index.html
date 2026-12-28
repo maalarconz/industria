@@ -65,7 +65,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
 @media(min-width:860px){.main{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 .f{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin-top:12px}.f label{font-weight:500}.f output{font-weight:600;font-variant-numeric:tabular-nums}
 .f input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--act)}
-.f :is(select,input[type=text]){grid-column:1/-1;width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 12px}
+.f :is(select,input[type=text],input[type=password]){grid-column:1/-1;width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 12px}
 .bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .sub{font-size:18px;margin:24px 0 0}.tips{display:grid;gap:22px;margin-top:12px}.tip{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 14px;align-items:start}.tip canvas{width:96px;height:72px;margin-top:14px;background:var(--floor);border-radius:6px}.tip .cn{margin-top:0;grid-template-columns:1fr 1fr}.tip>:is(.f,button){grid-column:1/-1}.tip>button{justify-self:start}.tip .med{grid-column:1/-1;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.tip>.note{grid-column:1/-1;margin:6px 0 0;color:var(--ink)}.cn.tres{grid-template-columns:.7fr 1fr 1fr}
 #plano{display:block;width:100%;max-width:380px;margin-top:12px;background:var(--field);border-radius:6px;touch-action:none;cursor:copy}#plano text{font:600 19px Barlow,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
@@ -1559,16 +1559,18 @@ $('reglas').onchange=e=>{const id=e.target.id,v=e.target.value;if(!id.startsWith
 // Aquí solo están las huellas SHA-256 de las palabras, en minúsculas y sin espacios alrededor; nunca en claro.
 // Lo que lleva la clase «solo-avz» (programar, comparar turnos, guardar y abrir) solo se ve en ese modo.
 const HUELLAS=['b1c8b35ca1049d53a7e173b8cc96904a6b38d32962ee8235011ec896bf03269c','4a85d7e0c48c18a03058f1d019ceaa943337debe38865f78b615bc3669f7ca64'];
-let avanzado=false,bajar=null;const oculto=v=>v.startsWith('*');
-async function esClave(t){try{t=t.replace(/^\*/,'').trim().toLowerCase();if(!t)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return HUELLAS.includes([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(_){return false}}
+let avanzado=false,bajar=null;const oculto=v=>/^\s*[*＊∗]/.test(v);
+async function esClave(t){try{t=t.replace(/^\s*[*＊∗]/,'').trim().toLowerCase();if(!t)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return HUELLAS.includes([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(_){return false}}
 function setAvanzado(v){const cambia=v!=avanzado;avanzado=v;document.body.classList.toggle('avanzado',v);$('avz').hidden=!v;if(!v&&abierta>=0){abierta=-1;drawProg()}ajustaProg();if(v)pideFotos();if(v)bajar=window.claude?.use?.('downloads');if(cambia&&S){if(!v&&(parr||S.lista.some(bloq))){hist=[];verUndo()}verTam();insp()}}
 $('saliravz').onclick=()=>setAvanzado(false);
+// si el texto empieza por «*», el campo pasa a ser de contraseña, como en polipastos: así el teclado del móvil tampoco lo muestra en sus sugerencias
+const tapa=(v,o)=>{v.classList.toggle('oculto',o);const t=o?'password':'text';if(v.type==t)return;const a=v.selectionStart,b=v.selectionEnd;v.type=t;try{v.setSelectionRange(a,b)}catch(_){}};
 // panel del cartel: el texto se ve mientras se escribe. La palabra clave no se queda: el cartel vuelve a lo que decía y, si estaba vacío, se quita
 let pendiente=null;
 function editaCartel(c,el){const v=$('p-txt');let antes=c.p.txt,marcado=false;const vivo=()=>S.at(c.x,c.y)==c,vuelve=()=>{if(marcado){marcado=false;hist.pop();verUndo()}c.p.txt=antes;persist()};
- el.oninput=()=>{const o=oculto(v.value);v.classList.toggle('oculto',o);if(o){if(marcado)vuelve();return}if(!marcado){mark();marcado=true}c.p.txt=limpiaCartel(v.value);persist()};
- const confirma=()=>{const t=v.value;if(t.trim()==antes.trim())return;esClave(t).then(k=>{if(k){if(vivo()){vuelve();if(!antes.trim()){S.del(c.x,c.y);if(sel==c)sel=null;edited()}insp()}setAvanzado(true)}
-  else if(oculto(t)){v.value=antes;v.classList.remove('oculto');$('msg').textContent='Palabra no reconocida'}else{antes=c.p.txt;marcado=false}})};el.onchange=confirma;pendiente=confirma;
+ el.oninput=()=>{vista=null;const o=oculto(v.value);tapa(v,o);if(o){if(marcado)vuelve();return}if(!marcado){mark();marcado=true}c.p.txt=limpiaCartel(v.value);persist()};
+ let vista=null;const confirma=()=>{const t=v.value;if(t.trim()==antes.trim()||t===vista)return;vista=t;esClave(t).then(k=>{if(k){if(vivo()){vuelve();if(!antes.trim()){S.del(c.x,c.y);if(sel==c)sel=null;edited()}insp()}setAvanzado(true)}
+  else if(oculto(t)){v.value=antes;tapa(v,false);$('msg').textContent='Palabra no reconocida'}else{antes=c.p.txt;marcado=false}})};el.onchange=v.onblur=confirma;pendiente=confirma;
  el.onkeydown=e=>{if(e.target==v&&e.key=='Enter')v.blur()};
  el.onclick=e=>{const i=e.target.id;if(i=='mover')aMover();else if(i=='girar')turn();else if(i=='quitar')kill()}}
 
