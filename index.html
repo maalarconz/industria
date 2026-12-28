@@ -393,7 +393,7 @@ function suelda(c,o,f){const cu=o?.cu,top=o?altoDe(o):.16,R=[0,top+HUECO_A,0];if
  return{cu:av>0?sueldaS(cu,av):cu,p:[z[0]*h,R[1]+(z[1]-R[1])*b,z[2]*h],n,b,arco:f>.14&&f<.86,top}}
 // --- atornilladora: un tornillo en cada agujero libre que quede a la vista por arriba. Devuelve qué marcas de la pieza son
 // alto que le queda a la cabeza sobre la pieza: si el agujero está avellanado, a ras
-const LTOR=.07,CAB=.016,RCAB=a=>.95*rAve(1,a),CABA=(r,a)=>r*.79*(RCAB(a)-.6),ASOMA=.0026,marcaE=(cu,m)=>mas(mv(cu.R,m.p),cu.T);
+const LTOR=.07,CAB=.016,RCAB=a=>.95*rAve(1,a),CABA=(r,a)=>r*.79*(RCAB(a)-.6),ASOMA=.0009,marcaE=(cu,m)=>mas(mv(cu.R,m.p),cu.T);
 function atornillables(o){if(!o||!o.cu&&!o.hu?.length)return[];const s=aSolido(o),l=[];if(s.b.caja)return l;s.ma.forEach((m,i)=>{if(m.t!='h'||m.tor||mv(s.R,m.n)[1]<.95||s.ma.some((k,j)=>k.t=='h'&&(k.tor||l.includes(j)||k.a&&!m.a)&&Math.hypot(...mas(k.p,m.p,-1))<.012))return;const p=marcaE(s,m),h=toque(s,p[0],p[2]);if(h&&Math.abs(h.y-p[1])<.012)l.push(i)});return l}
 const atornillaS=(cu,l)=>({...cu,ma:cu.ma.map((m,i)=>l.includes(i)?{...m,tor:1}:m)});
 // los tornillos que ya están puestos se pintan con la pieza: color c, en la parte f
@@ -693,7 +693,7 @@ function prismaG(id){const[,f,a,b]=id.split('|'),g=partes(f,+a,+b),p=[],n=[],c=g
  const o=new T.BufferGeometry;o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setAttribute('normal',new T.Float32BufferAttribute(n,3));return o}
 // disco plano con la luz de un cono hundido: el avellanado de un agujero
 const avell=()=>{const p=[],n=[],N=28,k=Math.SQRT1_2,c=i=>[Math.cos(i*2*Math.PI/N),Math.sin(i*2*Math.PI/N)];for(let i=0;i<N;i++){const a=c(i),b=c(i+1),m=c(i+.5);p.push(0,0,0,b[0],0,b[1],a[0],0,a[1]);for(const q of[m,b,a])n.push(-q[0]*k,k,-q[1]*k)}const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g};
-const FORMA={avell,avcono:()=>new T.CylinderGeometry(1,1/AVE,1,24),avtor:()=>new T.CylinderGeometry(1,.35,1,24),caja:()=>bisel(1,1,1,.055),cil:()=>new T.CylinderGeometry(1,1,1,22),cono:()=>new T.CylinderGeometry(.25,1,1,24,1,true),punta:()=>new T.CylinderGeometry(1,.35,1,18),esf:()=>new T.SphereGeometry(1,16,12),flecha:flechaG,disco:discoG,helice,
+const FORMA={avell,plano:()=>new T.CircleGeometry(1,36).rotateX(-Math.PI/2),avcono:()=>new T.CylinderGeometry(1,1/AVE,1,24),avtor:()=>new T.CylinderGeometry(1,.35,1,24),caja:()=>bisel(1,1,1,.055),cil:()=>new T.CylinderGeometry(1,1,1,22),cono:()=>new T.CylinderGeometry(.25,1,1,24,1,true),punta:()=>new T.CylinderGeometry(1,.35,1,18),esf:()=>new T.SphereGeometry(1,16,12),flecha:flechaG,disco:discoG,helice,
  guarda:()=>new T.CylinderGeometry(1,1,1,28,1,false,Math.PI/2,Math.PI).rotateZ(Math.PI/2),haz:()=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute([0,1,0,0,0,-.5,0,0,.5],3));g.computeVertexNormals();return g}};
 
 // --- grupos de instancias
@@ -733,22 +733,22 @@ const prisma=(f,a,b,h,x,y,z,s,c)=>forma('pz|'+f+'|'+a+'|'+b,s,h,s,x,y+h/2,z,c);
 const red=v=>Math.round(v*1e4)/1e4,talla3=(P,cx,l,e,h,x,y,z,s,c)=>forma('T'+JSON.stringify({p:P,c:red(cx),l:l.map(([a,b,d,g,r,m])=>m?[red((a-cx)/e+cx),red(b/e),red(d/e),g,red(r/e),m]:[(a-cx)/e+cx,b/e,(d-cx)/e+cx,g/e,r/e].map(red))}),s*e,h,s*e,x,y+h/2,z,c);
 const ARRIBA=new T.Vector3(0,1,0);
 // boca de un agujero en la superficie; a, parte avellanada, e i, su número, para que dos conos que se pisen no parpadeen; con la marca de la prensa (est) debajo, va por encima de ella
-const SOBRE=.0045;
-function boca(r,a,x,y,z,c,i,est){if(!a)return cil(r,.008,x,y+.002,z,'#0d131c');if(est)y+=SOBRE;const R=rAve(r,a);forma('avell',R,R,R,x,y+.001+i*.0001,z,mezcla(c,'#101a2b',.3));cil(r,.001,x,y+.0018,z,'#0d131c')}
+const SOBRE=.0006;
+function boca(r,a,x,y,z,c,i,est){if(!a)return cil(r,.008,x,y+.002,z,'#0d131c');if(est)y+=SOBRE;const R=rAve(r,a);forma('avell',R,R,R,x,y+.0003+i*.00003,z,mezcla(c,'#101a2b',.3));forma('plano',r,r,r,x,y+.0007,z,'#0d131c')}
 // tornillo con la cabeza a la altura y; g es su giro y L lo que asoma la rosca
 const TORN='#dde3e9';
-function tornillo(x,y,z,r,g=0,L=LTOR,col=TORN,mat='m',av){if(av){const h=CABA(r,av),R=r*RCAB(av);if(L){cil(r*.6,L,x,y-h-L/2,z,ACE,'m');forma('helice',r*.72,L*.9,r*.72,x,y-h-L*.5,z,ACE,'m',0,g);forma('avtor',R,h,R,x,y-h/2,z,col,mat)}else cil(R,.002,x,y-.001,z,col,mat);for(const a of[0,PI/2])caja(R*1.2,.001,r*.36,x,y,z,'#1c2430','p',0,g+a);return}
+function tornillo(x,y,z,r,g=0,L=LTOR,col=TORN,mat='m',av){if(av){const h=CABA(r,av),R=r*RCAB(av);if(L){cil(r*.6,L,x,y-h-L/2,z,ACE,'m');forma('helice',r*.72,L*.9,r*.72,x,y-h-L*.5,z,ACE,'m',0,g);forma('avtor',R,h,R,x,y-h/2,z,col,mat)}else forma('plano',R,R,R,x,y,z,col,mat);for(const a of[0,PI/2])caja(R*1.2,.0008,r*.36,x,y,z,'#1c2430','p',0,g+a);return}
  if(L){cil(r*.6,L,x,y-CAB-L/2,z,ACE,'m');forma('helice',r*.72,L*.9,r*.72,x,y-CAB-L*.5,z,ACE,'m',0,g)}cil(r*1.25,CAB,x,y-CAB/2,z,col,mat);for(const a of[0,PI/2])caja(r*1.6,.002,r*.34,x,y,z,'#1c2430','p',0,g+a)}
 function volteada(it,x,y,z){const u=it.cu,l=solido3(u),pint=it.bad?'#dc3238':it.col;enM(postura(u.R,[u.T[0]+x,u.T[1]+y,u.T[2]+z]),()=>{
   for(const m of new Set(l.map(S=>S.m))){const id='TS'+u.k+'|'+m,col=m=='b'?colorDe(it):m=='c'?it.ccol||CAR:m=='t'?cintaDe(it):m=='w'?'#ffffff':m[0]=='a'?pint||m.slice(1):it.col||m;if(!formas[id])recetas.set(id,[l,m]);forma(id,1,1,1,0,0,0,col,m[0]=='#'?'m':'p')}
-  const c=colorDe(it),est=u.ma.some(m=>m.t=='e');for(const[i,m]of u.ma.entries()){const q=new T.Quaternion().setFromUnitVectors(ARRIBA,new T.Vector3(...m.n)),M=new T.Matrix4().compose(new T.Vector3(...m.p),q,new T.Vector3(1,1,1));enM(M,()=>{if(m.tor){const a=m.pin?mezcla(TORN,m.pin[0],m.pin[1]):TORN;tornillo(0,m.a?ASOMA+(est?SOBRE:0):CAB,0,m.r,0,0,a,m.pin?.[1]>.5?'p':'m',m.a)}else if(m.t=='h')boca(m.r,m.a,0,0,0,pint||m.c||c,i%8,est);else if(m.t=='e'){const j=u.b.F?.includes('~')?Math.min(1,Math.min(u.hx,u.hz)/.1):1;caja(.17*j,.004,.17*j,0,.002,0,mezcla(c,'#101a2b',.5));caja(.11*j,.006,.11*j,0,.003,0,mezcla(c,'#ffffff',.35))}})}})}
+  const c=colorDe(it),est=u.ma.some(m=>m.t=='e');for(const[i,m]of u.ma.entries()){const q=new T.Quaternion().setFromUnitVectors(ARRIBA,new T.Vector3(...m.n)),M=new T.Matrix4().compose(new T.Vector3(...m.p),q,new T.Vector3(1,1,1));enM(M,()=>{if(m.tor){const a=m.pin?mezcla(TORN,m.pin[0],m.pin[1]):TORN;tornillo(0,m.a?ASOMA+(est?SOBRE:0):CAB,0,m.r,0,0,a,m.pin?.[1]>.5?'p':'m',m.a)}else if(m.t=='h')boca(m.r,m.a,0,0,0,pint||m.c||c,i%8,est);else if(m.t=='e'){const j=u.b.F?.includes('~')?Math.min(1,Math.min(u.hx,u.hz)/.1):1;caja(.17*j,.0003,.17*j,0,.00015,0,mezcla(c,'#101a2b',.5));caja(.11*j,.0006,.11*j,0,.0003,0,mezcla(c,'#ffffff',.35))}})}})}
 function pieza(it,x,y,z){if(it.cu)return volteada(it,x,y,z);if(it.caja){const[w,h,d]=dimCaja(it);paquete(it,x,y,z,w,h,d,it.ccol);return}
  const c=colorDe(it),s=it.tam||1,F=it.forma||'bloque',liso=F=='bloque'||F=='placa',R=it.rec||[0,1],G=partes(F,...R),k=Math.max(.1,it.corte||1),l=2*G.hx*s,an=.24*s,hb=altoB(it),ra=it.ra?.length?it.ra:null,h1=ra?hb*(it.pf||.34):0,h0=hb-h1;let m=y+hb;
  if(ra){prisma(F,...R,h0,x,y,z,s,c);talla3(G.p,G.cx,ra,1,h1,x,y+h0,z,s,c)}
  else if(liso)caja(l,hb,an,x,y+hb/2,z,c);
  else prisma(F,...R,hb,x,y,z,s,c);
- if(it.est){const c1=mezcla(c,'#101a2b',.5),c2=mezcla(c,'#ffffff',.35);if(liso){const j=Math.min(1,s),marca=(a,h,col)=>{if(ra)talla3([[[G.cx-a*k*j/s,-a*j/s],[G.cx+a*k*j/s,-a*j/s],[G.cx+a*k*j/s,a*j/s],[G.cx-a*k*j/s,a*j/s]].map(p=>p.map(red))],G.cx,ra,1,h,x,m,z,s,col);else caja(2*a*k*j,h,2*a*j,x,m+h/2,z,col)};marca(.085,.004,c1);marca(.055,.006,c2)}
-  else{const marca=(e,h,col)=>ra?talla3(G.p,G.cx,ra,e,h,x,m,z,s,col):prisma(F,...R,h,x,m,z,s*e,col);marca(deF(F)=='tubo'?.93:.8,.004,c1);if(!/^(tubo|ele)/.test(F))marca(.5,.006,c2)}}
+ if(it.est){const c1=mezcla(c,'#101a2b',.5),c2=mezcla(c,'#ffffff',.35);if(liso){const j=Math.min(1,s),marca=(a,h,col)=>{if(ra)talla3([[[G.cx-a*k*j/s,-a*j/s],[G.cx+a*k*j/s,-a*j/s],[G.cx+a*k*j/s,a*j/s],[G.cx-a*k*j/s,a*j/s]].map(p=>p.map(red))],G.cx,ra,1,h,x,m,z,s,col);else caja(2*a*k*j,h,2*a*j,x,m+h/2,z,col)};marca(.085,.0003,c1);marca(.055,.0006,c2)}
+  else{const marca=(e,h,col)=>ra?talla3(G.p,G.cx,ra,e,h,x,m,z,s,col):prisma(F,...R,h,x,m,z,s*e,col);marca(deF(F)=='tubo'?.93:.8,.0003,c1);if(!/^(tubo|ele)/.test(F))marca(.5,.0006,c2)}}
  if(it.hu)for(const[i,[a,b,r,,v,e]]of it.hu.entries()){const u=(a-G.cx)*s,w=b*s;if(Math.abs(a-G.cx)>G.hx)continue;boca(r,v&&avOk(G,ra,a,b,r,s,e,v),x+u,ra&&enRanura(ra,a,b)?y+h0:y+hb,z+w,c,i%8,it.est)}
  if(it.g&&!it.est&&!it.hueco&&!it.fre&&!it.col&&k==1){if(liso)caja(.13,.03,.13,x,m+.012,z,'#ffffff');else if(!/^(tubo|ele)/.test(F))prisma(F,0,1,.012,x,m,z,s*.45,'#ffffff')}}
 function chispas(x,y,z,t,n,alc,sube,cs,r){if(still)return;for(let i=0;i<n;i++){const k=t*1.6+i/n,u=k%1,a=i*2.4+Math.floor(k)*1.9,q=e=>[x+Math.cos(a)*alc*e,Math.max(H+.01,y+sube*(.6+.4*Math.sin(i*5))*e-1.1*e*e*sube),z+Math.sin(a)*alc*e];tubo(q(Math.max(0,u-.13)),q(u),r,cs[i%cs.length],'l')}}
