@@ -36,7 +36,7 @@ Una casilla equivale a 1 m y el paso de cálculo es de 0,1 s. Los tiempos varía
 
 ## Ejercicios por URL
 
-Los ficheros de `ejercicios/` se abren añadiendo su nombre a la dirección, sin `.json`: `https://maalarconz.github.io/industria/mecanizado` o `https://maalarconz.github.io/industria/?mecanizado` (también valen `?ejercicio=mecanizado` y `?f=mecanizado`). Para crear uno, entra en el modo avanzado, pulsa «Guardar» y sube el archivo `.json` a esa carpeta con el nombre que quieras.
+Los ficheros de `ejercicios/` se abren añadiendo su nombre a la dirección, sin `.json`: `https://maalarconz.github.io/industria/mecanizado` o `https://maalarconz.github.io/industria/?mecanizado` (también valen `?ejercicio=mecanizado` y `?f=mecanizado`). La palabra `new` está reservada: `https://maalarconz.github.io/industria/new` (o `?new`) abre la parrilla vacía y se quita de la dirección, así que al refrescar sigue el trabajo actual. Para crear uno, entra en el modo avanzado, pulsa «Guardar» y sube el archivo `.json` a esa carpeta con el nombre que quieras.
 
 ## Uso
 

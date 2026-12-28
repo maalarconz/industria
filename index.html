@@ -1604,12 +1604,15 @@ addEventListener('keydown',e=>{if(avanzado&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e
 
 let last=0,acc=0,ls=0,lp=0,ld=0;
 function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*speed;let n=0;while(acc>=DT&&n++<80){S.step();acc-=DT}if(n>80)acc=0}S.u=Math.min(1,acc/DT);if(en3())g3.mide(t);if(play||!en3()||dedos.size||t-ld>60){ld=t;draw()}if(play&&t-lp>150){lp=t;liveProg()}if(play&&t-ls>500){ls=t;stats()}requestAnimationFrame(frame)}
-let ini=PRE.pro;const start=d=>{try{const s=d?.lay?d:JSON.parse(localStorage.getItem(KEY)||'null');if(s?.lay?.length){ini=leer(s);runs=Array.isArray(s.runs)?s.runs:[]}}catch(e){}
+let ini=PRE.pro;const start=d=>{try{const s=d?.lay?d:JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s?.lay)){ini=leer(s);runs=Array.isArray(s.runs)?s.runs:[]}}catch(e){}
  load(ini);if(!S.lista.length)setEdit(true);icons();drawRuns();setPlay(play);requestAnimationFrame(frame);carga3()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>(S?{...full(),runs}:{}));
 // ejercicios/NOMBRE.json se abre con ?NOMBRE, ?ejercicio=NOMBRE o ?f=NOMBRE, como en engranajes y polipastos (404.html usa ?r=NOMBRE)
 const u=new URLSearchParams(location.search),ej=(u.get('ejercicio')||u.get('f')||u.get('r')||[...u].find(a=>a[0]&&!a[1])?.[0]||'').trim().replace(/\.json$/i,'').normalize('NFC');
-if(ej)(async()=>{let d;const no=m=>{start();$('msg').textContent=m};if(!/^[\w\-. áéíóúñüÁÉÍÓÚÑÜ]+$/.test(ej)||ej.includes('..'))return no('Ese nombre de ejercicio no es válido');
+// la palabra «new» abre la parrilla vacía y se quita de la dirección, para que al refrescar siga el trabajo actual. Lo que hubiera se recupera con «Deshacer»
+if(/^new$/i.test(ej)){let hay=false;try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s?.lay?.length){hist.push(JSON.stringify(leer(s)));hay=true}}catch(e){}
+ try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+location.hash)}catch(e){}start({lay:[]});verUndo();$('msg').textContent='Parrilla vacía.'+(hay?' Para recuperar lo que tenías, pulsa «Deshacer» antes de refrescar.':'')}
+else if(ej)(async()=>{let d;const no=m=>{start();$('msg').textContent=m};if(!/^[\w\-. áéíóúñüÁÉÍÓÚÑÜ]+$/.test(ej)||ej.includes('..'))return no('Ese nombre de ejercicio no es válido');
  try{const q=await fetch('ejercicios/'+encodeURIComponent(ej)+'.json',{cache:'no-store'});if(!q.ok)return no('No se ha encontrado el ejercicio «'+ej+'»');d=await q.json();if(Array.isArray(d))d={lay:d};leer(d)}catch(e){return no(d?'El fichero «'+ej+'» no es una planta del simulador':'No se ha podido leer el ejercicio «'+ej+'»')}
  start(d);$('msg').textContent='Ejercicio «'+ej+'» cargado';if(u.get('r'))try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+encodeURIComponent(ej)+location.hash)}catch(e){}})();
 else hot?.ready?hot.ready(start):start(hot?.data);
