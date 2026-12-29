@@ -888,8 +888,8 @@ function pieza(it,x,y,z){if(it.cu)return volteada(it,x,y,z);if(it.caja){const[w,
  if(it.g&&!it.est&&!it.hueco&&!it.fre&&!it.col&&k==1&&F!='chapa'){if(liso)caja(.13,.03,.13,x,m+.012,z,'#ffffff');else if(!/^(tubo|ele)/.test(F))prisma(F,0,1,.012,x,m,z,s*.45,'#ffffff')}}
 function chispas(x,y,z,t,n,alc,sube,cs,r){if(still)return;for(let i=0;i<n;i++){const k=t*1.6+i/n,u=k%1,a=i*2.4+Math.floor(k)*1.9,q=e=>[x+Math.cos(a)*alc*e,Math.max(H+.01,y+sube*(.6+.4*Math.sin(i*5))*e-1.1*e*e*sube),z+Math.sin(a)*alc*e];tubo(q(Math.max(0,u-.13)),q(u),r,cs[i%cs.length],'l')}}
 // resplandor: un círculo de luz que siempre mira a la cámara
-const brilloT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),m=g.createRadialGradient(32,32,0,32,32,32);m.addColorStop(0,'#fff');m.addColorStop(.15,'#cfeaffdd');m.addColorStop(.45,'#6db8ff44');m.addColorStop(1,'#6db8ff00');g.fillStyle=m;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
-const brillos=[];let nb=0;function brillo(x,y,z,s){let o=brillos[nb];if(!o){o=brillos[nb]=new T.Sprite(new T.SpriteMaterial({map:brilloT,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));o.renderOrder=3;E.add(o)}nb++;o.position.set(x,y,z).applyMatrix4(pila[nv]);o.scale.setScalar(s);o.visible=true}
+const [brilloT,brilloR]=[['#cfeaffdd','#6db8ff44','#6db8ff00'],['#ff9a8add','#ff202055','#ff202000']].map(C=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),m=g.createRadialGradient(32,32,0,32,32,32);m.addColorStop(0,'#fff');C.forEach((k,i)=>m.addColorStop([.15,.45,1][i],k));g.fillStyle=m;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)});
+const brillos=[];let nb=0;function brillo(x,y,z,s,rojo){let o=brillos[nb];if(!o){o=brillos[nb]=new T.Sprite(new T.SpriteMaterial({map:brilloT,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));o.renderOrder=3;E.add(o)}nb++;o.material.map=rojo?brilloR:brilloT;o.position.set(x,y,z).applyMatrix4(pila[nv]);o.scale.setScalar(s);o.visible=true}
 
 // --- cintas: k dice por dónde está abierta (b detrás, f delante, l y r a los lados)
 function banda(k){const b=k.includes('b'),f=k.includes('f'),x0=b?-.5:-.307,x1=f?.5:.307;caja(x1-x0,.05,.53,(x0+x1)/2,H-.025,0,NEG,'p',0,0,0,.004);
@@ -929,17 +929,17 @@ function robot(S,c){const X=c.x+.5,Y=c.y+.5,rem=c.rem+(c.s=='trabajo'?(1-(S?.u??
 
 // --- equipos. f es el avance del ciclo, it la pieza que hay dentro
 const HACE={
-laser(c,t,f,it){fijo('laser',()=>{mesa();caja(.62,.17,.5,0,.18,0,'#3b4656','p',0,0,0,.01);for(const a of[-1,1])caja(.1,1.02,.1,a*.42,.6,-.42,BLA,'p',0,0,0,.015);caja(.94,.11,.12,0,1.13,-.42,BLA,'p',0,0,0,.02);for(const y of[1.1,1.16])caja(.88,.018,.02,0,y,-.353,ACE,'m');caja(.3,.2,.16,-.24,1.285,-.42,AZU,'p',0,0,0,.02);caja(.2,.03,.005,-.24,1.31,-.338,'#8ff2ff','l')});
-  // el puente va y viene a lo largo, el carro a lo ancho, y la boquilla baja hasta rozar la pieza
-  const m=lasea(c,it,f),x=m.x*SG,z=m.z*SG,alto=Math.max(.98,H+(it?altoP(it):0)+.16),pu=H+m.top+.085,y=alto-(alto-pu)*m.b,Y=Math.max(1.2,y+.16),anda=c.s=='trabajo'&&!still;
-  caja(.2,.16,.05,x,1.13,-.325,OSC,'p',0,0,0,.01);caja(.11,.1,.68,x,1.2,-.01,GRIS,'p',0,0,0,.015);caja(.17,.17,.15,x,1.22,z,OSC,'p',0,0,0,.02);caja(.05,.012,.152,x,1.27,z,'#8ff2ff','l');cil(.03,Math.max(.02,Y-y-.1),x,(Y+y+.1)/2,z,ACE,'m');cil(.045,.07,x,y+.09,z,OSC);cil(.012,.055,x,y+.0275,z,'#d9a441','m',0,0,0,.04);
+laser(c,t,f,it){fijo('laser',()=>{mesa();caja(.62,.17,.5,0,.18,0,'#3b4656','p',0,0,0,.01);for(const a of[-1,1])caja(.1,1.02,.1,a*.42,.6,-.42,BLA,'p',0,0,0,.015);caja(.94,.11,.12,0,1.13,-.42,BLA,'p',0,0,0,.02);for(const y of[1.1,1.16])caja(.88,.018,.02,0,y,-.353,ACE,'m');caja(.3,.2,.16,-.24,1.285,-.42,AZU,'p',0,0,0,.02);caja(.2,.03,.005,-.24,1.31,-.338,'#ff4a3d','l')});
+  // el puente va y viene a lo largo, el carro a lo ancho, y el haz baja desde el cabezal, que no se mueve de altura, hasta la pieza
+  const m=lasea(c,it,f),x=m.x*SG,z=m.z*SG,y=1.03,anda=c.s=='trabajo'&&!still;
+  caja(.2,.16,.05,x,1.13,-.325,OSC,'p',0,0,0,.01);caja(.11,.1,.68,x,1.2,-.01,GRIS,'p',0,0,0,.015);caja(.17,.17,.15,x,1.22,z,OSC,'p',0,0,0,.02);caja(.05,.012,.152,x,1.27,z,'#ff4a3d','l');cil(.05,.06,x,y+.085,z,ACE,'m');cil(.016,.055,x,y+.0275,z,'#d9a441','m',0,0,0,.045);
   tubo([-.1,1.33,-.42],[x,1.34,z*.5-.2],.012,NEG);tubo([x,1.34,z*.5-.2],[x,1.29,z],.012,NEG);
   const giro=fn=>en(0,0,0,SG<0?PI:0,fn);
   for(const[o,cae,cierra]of m.caen)giro(()=>{enM(new T.Matrix4().makeScale(1,.02,1).setPosition(0,H+.001,0),()=>pieza({...o,col:mezcla('#0b1018',OSC,cierra),bad:false,cu:{...o.cu,ma:[]}},0,0,0));if(cae<1)pieza(o,0,H-cae*(m.top+.02),0)});
   if(it)dentro(m.o);
   // línea ya cortada: al rojo vivo junto al haz y oscura al enfriarse
   const q=m.trazo,n=q.length;for(let i=1;i<n;i++){const a=q[i-1],b=q[i];if(a[2]==null||b[2]==null)continue;const k=n-1-i,h=k<9;tubo([a[0]*SG,H+a[2]+.001,a[1]*SG],[b[0]*SG,H+b[2]+.001,b[1]*SG],h?.0042:.0028,k<2?'#fff6d8':k<5?'#ffc24a':h?'#f28a24':'#1a222e',h?'l':'p')}
-  if(m.corta){const s=H+m.y,v=still?1:.85+.15*Math.sin(t*41)*Math.cos(t*27);tubo([x,y+.004,z],[x,s,z],.0045,'#ffffff','l');tubo([x,y+.002,z],[x,s,z],.009,'#7df0ff','l');brillo(x,s+.008,z,.17*v);brillo(x,(y+s)/2,z,.07);if(anda)chispas(x,s,z,t,14,.2,.17,['#fff6c9','#ffd21f','#ffa63a'],.0035)}},
+  if(m.corta){const s=H+m.y,v=still?1:.85+.15*Math.sin(t*41)*Math.cos(t*27);tubo([x,y+.002,z],[x,s,z],.0065,'#ff2222','l');brillo(x,s+.008,z,.2*v,1);brillo(x,y,z,.12*v,1);const n=Math.ceil((y-s)/.022);for(let i=1;i<n;i++)brillo(x,s+(y-s)*i/n,z,.07*v,1);if(anda)chispas(x,s,z,t,14,.2,.17,['#fff6c9','#ffd21f','#ffa63a'],.0035)}},
 corte(c,t,f,it){fijo('corte',()=>{mesa();caja(.9,.05,.1,0,.125,-.42,OSC)});
   // el disco es algo mayor que la pieza: con el eje y el protector siempre por encima de ella, solo la hoja llega abajo
   const m=sierra(c,it,f),g=c.p.ang||0,gira=c.s=='trabajo'&&c.busy&&!still,u=SI?.u??1,sa=c.sa&&c.sq?c.sq[0]+(c.sa[0]-c.sq[0])*u:m.alto,zi=c.sa&&c.sq&&!c.busy?-Math.max(.1,c.sq[1]+(c.sa[1]-c.sq[1])*u):m.z,LZ=g?ALZAC:0,R=Math.max(.22,sa+.09),arr=H+LZ+sa+.04+R,y=arr+(H+LZ+R+.002-arr)*m.b,x=m.x*SG,z=zi,P=Math.max(1.12,arr+.13);
@@ -1240,13 +1240,13 @@ function prensa(g,v,c,t){const X=c.x+.5,Y=c.y+.5,h=.3,f=c.busy?1-c.rem/c.tot:0,i
  if(m.toca&&!still)for(let i=0;i<8;i++){const a=i*Math.PI/4+.4,r=.24+(f-.345)*1.8;line(g,v,[[X+Math.cos(a)*r,Y+Math.sin(a)*r,h+.06],[X+Math.cos(a)*(r+.1),Y+Math.sin(a)*(r+.1),h+.08]],'#ffffff',Math.max(1.4,v.s*.045))}
  box(g,v,X,Y,.94,.94,1.42,.24,'#2f8f6b');cilindro(g,v,X,Y,1.66,.24,.2,.18,'#5d6673');pie(g,v,c)}
 // Cortadora láser: el haz recorre el contorno y lo cortado cae
-function laser(g,v,c,t){const X=c.x+.5,Y=c.y+.5,h=.3,f=c.busy?1-c.rem/c.tot:0,it=c.out||c.it[0],m=lasea(c,it,f),x=X+m.x*1.07,y=Y+m.z*1.07,T=1.3,z=T-.12-m.b*(T-.12-h-m.top*1.25-.13),w=Math.max(1.6,v.s*.045),poste=(a,b)=>box(g,v,c.x+a,c.y+b,.07,.07,h,T-h,'#eef1f4');
+function laser(g,v,c,t){const X=c.x+.5,Y=c.y+.5,h=.3,f=c.busy?1-c.rem/c.tot:0,it=c.out||c.it[0],m=lasea(c,it,f),x=X+m.x*1.07,y=Y+m.z*1.07,T=1.3,z=T-.13,w=Math.max(1.6,v.s*.045),poste=(a,b)=>box(g,v,c.x+a,c.y+b,.07,.07,h,T-h,'#eef1f4');
  mesa(g,v,c);box(g,v,X,Y,.5,.5,h-.01,.015,'#3b4656');poste(.09,.09);poste(.91,.09);box(g,v,X,c.y+.09,.9,.08,T,.08,'#eef1f4');box(g,v,X-.22,c.y+.11,.32,.17,T+.08,.2,'#2f6fb7');
  for(const[o,cae]of m.caen)if(cae<1){g.globalAlpha=1-cae;item(g,v,o,X,Y,h);g.globalAlpha=1}
  if(it)item(g,v,m.o,X,Y,h);
  const q=m.trazo,n=q.length,P=a=>[X+a[0]*1.07,Y+a[1]*1.07,h+a[2]*1.25+.004];for(let i=1;i<n;i++){const a=q[i-1],b=q[i],k=n-1-i;if(a[2]!=null&&b[2]!=null)line(g,v,[P(a),P(b)],k<2?'#fff6d8':k<5?'#ffc24a':k<9?'#f28a24':'#1a222e',k<9?w:w*.7)}
- if(m.corta){const s=h+m.y*1.25;if(v.iso){line(g,v,[[x,y,z],[x,y,s]],'#7df0ff',w*1.7);line(g,v,[[x,y,z],[x,y,s]],'#ffffff',w*.8)}if(c.s=='trabajo'&&!still)chispas(g,v,[x,y,s],t,12,.36,.36,['#fff6c9','#ffd21f','#ffa63a'],.026);brillo(g,v,[x,y,s],.2*(still?1:.85+.15*Math.sin(t*41)),'#8fd0ff')}
- if(v.iso||!m.b){box(g,v,x,c.y+.46,.1,.7,T,.08,'#a7b0ba');cilindro(g,v,x,y,z,.07,.015,.045,'#d9a441');if(T-z>.08)cilindro(g,v,x,y,z+.07,T-z-.07,.03,.03,'#dfe5ec');box(g,v,x,y,.17,.15,T-.02,.16,'#4c5561')}
+ if(m.corta){const s=h+m.y*1.25;if(v.iso){line(g,v,[[x,y,z],[x,y,s]],'#ff202055',w*3);line(g,v,[[x,y,z],[x,y,s]],'#ff2222',w*1.3);line(g,v,[[x,y,z],[x,y,s]],'#ffb0a6',w*.45)}if(c.s=='trabajo'&&!still)chispas(g,v,[x,y,s],t,12,.36,.36,['#fff6c9','#ffd21f','#ffa63a'],.026);brillo(g,v,[x,y,s],.22*(still?1:.85+.15*Math.sin(t*41)),'#ff3a30')}
+ if(v.iso||!m.b){box(g,v,x,c.y+.46,.1,.7,T,.08,'#a7b0ba');cilindro(g,v,x,y,z,.07,.015,.05,'#d9a441');cilindro(g,v,x,y,z+.07,.06,.055,.055,'#dfe5ec');box(g,v,x,y,.17,.15,T-.02,.16,'#4c5561')}
  pie(g,v,c)}
 // Fresadora: la fresa recorre cada corte y deja la ranura en la pieza
 function fresadora(g,v,c,t){const X=c.x+.5,Y=c.y+.5,h=.3,f=c.busy?1-c.rem/c.tot:0,it=c.out||c.it[0],o=it||{},gira=c.s=='trabajo'&&!still,G=medida(o),e=1.07*(o.caja?1:G.s),m=c.busy?fresando(o,c.p,f):{x:G.cx,z:0,b:0},x=X+(m.x-G.cx)*e,y=Y+m.z*e,hb=o.cu?o.cu.h*1.25:o.caja?.26:ALTOF(o.forma)*1.25*(o.tam||1),z=.86-m.b*(.86-h-hb*(o.caja?1:1-hondo(o,c.p)));
