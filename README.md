@@ -49,7 +49,7 @@ La vista 3D usa [three.js](https://threejs.org) 0.180.0 y la carga de jsDelivr, 
 | Acción | Cómo |
 |---|---|
 | Mover un equipo (en modo edición) | Arrastrarlo, o botón «Mover» y tocar la casilla |
-| Recorrer la planta en primera persona | «POV»: un robot anda por la planta y se ve por sus ojos. En el ordenador, ratón para mirar, W A S D o flechas para andar, Espacio para saltar una cinta, Mayús para correr, rueda para acercar, N para ir a la siguiente estación, V para ver el robot, P para la pausa y Esc para salir. En el móvil, el mando para andar y arrastrar para mirar |
+| Recorrer la planta en primera persona | «POV»: un robot anda por la planta y se ve por sus ojos. En el ordenador, ratón para mirar, W A S D o flechas para andar, clic izquierdo o Espacio para saltar una cinta, Mayús para correr, rueda para acercar, N para ir a la siguiente estación, V para ver el robot, P para la pausa y Esc para salir. En el móvil, el mando para andar y arrastrar para mirar |
 | Girar la vista 3D | Arrastrar el fondo con «Girar» marcado, o girar dos dedos |
 | Mover toda la planta | Con dos dedos, con el botón derecho del ratón o arrastrando el fondo con «Mover» marcado |
 | Acercar o alejar | Botones + y −, dos dedos o rueda del ratón |
