@@ -27,7 +27,7 @@
    1,
    0,
    {},
-   "Corte"
+   "Sierra circular"
   ],
   [
    "cinta",
@@ -87,7 +87,7 @@
     "num": 2,
     "t": 10
    },
-   "Montaje"
+   "Estación de montaje"
   ],
   [
    "cinta",
@@ -101,7 +101,7 @@
    1,
    0,
    {},
-   "Soldadura"
+   "Estación de soldadura"
   ],
   [
    "cinta",
@@ -163,7 +163,7 @@
    5,
    2,
    {},
-   "Pintura"
+   "Estación de pintura"
   ],
   [
    "cinta",
@@ -208,7 +208,7 @@
    5,
    2,
    {},
-   "Envasado"
+   "Estación de empaquetado"
   ],
   [
    "cinta",
