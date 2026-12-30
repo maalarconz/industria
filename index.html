@@ -877,6 +877,14 @@ const avell=()=>{const p=[],n=[],N=28,k=Math.SQRT1_2,c=i=>[Math.cos(i*2*Math.PI/
 const FORMA={avell,plano:()=>new T.CircleGeometry(1,36).rotateX(-Math.PI/2),avcono:()=>new T.CylinderGeometry(1,1/AVE,1,24),avtor:()=>new T.CylinderGeometry(1,.35,1,24),caja:()=>bisel(1,1,1,.055),cil:()=>new T.CylinderGeometry(1,1,1,22),cono:()=>new T.CylinderGeometry(.25,1,1,24,1,true),punta:()=>new T.CylinderGeometry(1,.35,1,18),esf:()=>new T.SphereGeometry(1,16,12),flecha:flechaG,disco:discoG,helice,
  guarda:()=>new T.CylinderGeometry(1,1,1,28,1,false,Math.PI/2,Math.PI).rotateZ(Math.PI/2),haz:()=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute([0,1,0,0,0,-.5,0,0,.5],3));g.computeVertexNormals();return g}};
 
+// agujero: un disco a ras de la cara que deja ver el cilindro hundido de debajo. En cada punto se sigue la mirada hasta la pared o el fondo;
+// en su marco el radio y la hondura miden 1, y cuanto más dentro, más oscuro
+MI.j=new T.MeshStandardMaterial({color:'#ffffff',roughness:.8});MI.j.onBeforeCompile=s=>{
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 jP,jD,jX,jY,jZ;varying float jH;').replace('#include <begin_vertex>',`#include <begin_vertex>
+ mat4 jM=modelMatrix*instanceMatrix;jP=position;jD=position-(inverse(jM)*vec4(cameraPosition,1.)).xyz;jH=length(jM[1].xyz)/length(jM[0].xyz);mat3 jV=mat3(viewMatrix);jX=jV*normalize(jM[0].xyz);jY=jV*normalize(jM[1].xyz);jZ=jV*normalize(jM[2].xyz);`);
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 jP,jD,jX,jY,jZ;varying float jH;').replace('#include <color_fragment>',`#include <color_fragment>
+ float jA=max(dot(jD.xz,jD.xz),1e-9),jB=dot(jP.xz,jD.xz),jT=(-jB+sqrt(max(0.,jB*jB+jA*(1.-dot(jP.xz,jP.xz)))))/jA,jF=1./max(-jD.y,1e-6);bool jS=jF<jT;vec3 jQ=jP+jD*min(jT,jF);float jO=clamp(-jQ.y,0.,1.)*jH;
+ diffuseColor.rgb*=jS?.36*exp(-.42*jO)*(1.-.45*smoothstep(.55,1.,length(jQ.xz))):.54*exp(-.62*jO);`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(jS?jY:-(jQ.x*jX+jQ.z*jZ)+.25*jY);')};
 // --- grupos de instancias
 const grupos=new Map,formas={};
 function pon(id,geo,m,sombra,M,c){let g=grupos.get(id);if(!g)grupos.set(id,g={n:0,cap:0,o:null});
@@ -889,7 +897,7 @@ const cierra=()=>{if(grupos.size>260)for(const[k,g]of grupos)if(k[0]=='T'&&!g.n)
 const pila=Array.from({length:14},()=>new T.Matrix4);let nv=0,molde=null;const M1=new T.Matrix4,M2=new T.Matrix4,q1=new T.Quaternion,e1=new T.Euler,v1=new T.Vector3,v2=new T.Vector3,v3=new T.Vector3,ARR=new T.Vector3(0,1,0);
 const enM=(M,fn)=>{pila[nv+1].multiplyMatrices(pila[nv],M);nv++;fn();nv--},postura=(R,T)=>new T3.Matrix4().set(R[0],R[1],R[2],T[0],R[3],R[4],R[5],T[1],R[6],R[7],R[8],T[2],0,0,0,1);
 function en(x,y,z,ang,fn){M1.makeRotationY(ang).setPosition(x,y,z);pila[nv+1].multiplyMatrices(pila[nv],M1);nv++;fn();nv--}
-function emite(f,m,col,M){if(molde){molde.push([f,m,col,M.clone()]);return}pon(f+m,()=>formas[f]||(formas[f]=FORMA[f]?FORMA[f]():f[0]=='T'?f[1]=='S'?solidoG(f):talladaG(f):prismaG(f)),MI[m],m=='p'||m=='m',M2.multiplyMatrices(pila[nv],M),color(col))}
+function emite(f,m,col,M){if(molde){molde.push([f,m,col,M.clone()]);return}pon(f+m,()=>formas[f]||(formas[f]=FORMA[f]?FORMA[f]():f[0]=='T'?f[1]=='S'?solidoG(f):talladaG(f):prismaG(f)),MI[m],m=='p'||m=='m'||m=='j',M2.multiplyMatrices(pila[nv],M),color(col))}
 const pose=(x,y,z,a,b,c,sx,sy,sz)=>M1.compose(v1.set(x,y,z),q1.setFromEuler(e1.set(a,b,c)),v2.set(sx,sy,sz));
 const forma=(f,sx,sy,sz,x,y,z,col,m='p',a=0,b=0,c=0)=>emite(f,m,col,pose(x,y,z,a,b,c,sx,sy,sz));
 function caja(w,h,d,x,y,z,col,m='p',a=0,b=0,c=0,r=.014){if(molde)molde.push([bisel(w,h,d,r),m,col,pose(x,y,z,a,b,c,1,1,1).clone()]);else forma('caja',w,h,d,x,y,z,col,m,a,b,c)}
@@ -914,20 +922,22 @@ const prisma=(f,a,b,h,x,y,z,s,c)=>forma('pz|'+f+'|'+a+'|'+b,s,h,s,x,y+h/2,z,c);
 const red=v=>Math.round(v*1e4)/1e4,talla3=(P,cx,l,e,h,x,y,z,s,c)=>forma('T'+JSON.stringify({p:P,c:red(cx),l:l.map(([a,b,d,g,r,m])=>m?[red((a-cx)/e+cx),red(b/e),red(d/e),g,red(r/e),m]:[(a-cx)/e+cx,b/e,(d-cx)/e+cx,g/e,r/e].map(red))}),s*e,h,s*e,x,y+h/2,z,c);
 const ARRIBA=new T.Vector3(0,1,0);
 // boca de un agujero en la superficie; a, parte avellanada, e i, su número, para que dos conos que se pisen no parpadeen
-function boca(r,a,x,y,z,c,i){if(!a)return cil(r,.008,x,y+.002,z,'#0d131c');const R=rAve(r,a);forma('avell',R,R,R,x,y+.0003+i*.00003,z,mezcla(c,'#101a2b',.3));forma('plano',r,r,r,x,y+.0007,z,'#0d131c')}
+// g, grueso de la pieza bajo el agujero: la broca entra hasta 13 cm sin llegar al fondo, y una chapa la atraviesa
+const gruesos=new WeakMap,bajoM=(u,m)=>{let g=gruesos.get(m);if(g===undefined){g=.01;while(g<.16&&enSolido(u,mas(m.p,m.n,-g)))g+=.01;gruesos.set(m,g)}return g};
+function boca(r,a,x,y,z,c,i,g){if(!a)return g>.045?forma('plano',r,Math.min(.13,g*.85),r,x,y+.0007,z,c,'j'):forma('plano',r,r,r,x,y+.0007,z,'#0d131c');const R=rAve(r,a);forma('avell',R,R,R,x,y+.0003+i*.00003,z,mezcla(c,'#101a2b',.3));forma('plano',r,r,r,x,y+.0007,z,'#0d131c')}
 // tornillo con la cabeza a la altura y; g es su giro y L lo que asoma la rosca
 const TORN='#dde3e9';
 function tornillo(x,y,z,r,g=0,L=LTOR,col=TORN,mat='m',av){if(av){const h=CABA(r,av),R=r*RCAB(av);if(L){cil(r*.6,L,x,y-h-L/2,z,ACE,'m');forma('helice',r*.72,L*.9,r*.72,x,y-h-L*.5,z,ACE,'m',0,g);forma('avtor',R,h,R,x,y-h/2,z,col,mat)}else forma('plano',R,R,R,x,y,z,col,mat);for(const a of[0,PI/2])caja(R*1.2,.0008,r*.36,x,y,z,'#1c2430','p',0,g+a);return}
  if(L){cil(r*.6,L,x,y-CAB-L/2,z,ACE,'m');forma('helice',r*.72,L*.9,r*.72,x,y-CAB-L*.5,z,ACE,'m',0,g)}cil(r*1.25,CAB,x,y-CAB/2,z,col,mat);for(const a of[0,PI/2])caja(r*1.6,.002,r*.34,x,y,z,'#1c2430','p',0,g+a)}
 function volteada(it,x,y,z){const u=it.cu,l=solido3(u),pint=it.bad?'#dc3238':it.col;enM(postura(u.R,[u.T[0]+x,u.T[1]+y,u.T[2]+z]),()=>{
   for(const m of new Set(l.map(S=>S.m))){const id='TS'+u.k+'|'+m,col=m=='b'?colorDe(it):m=='c'?it.ccol||CAR:m=='t'?cintaDe(it):m=='w'?'#ffffff':m[0]=='a'?pint||m.slice(1):it.col||m;if(!formas[id])recetas.set(id,[l,m]);forma(id,1,1,1,0,0,0,col,m[0]=='#'?'m':'p')}
-  const c=colorDe(it);for(const[i,m]of u.ma.entries()){const q=new T.Quaternion().setFromUnitVectors(ARRIBA,new T.Vector3(...m.n)),M=new T.Matrix4().compose(new T.Vector3(...m.p),q,new T.Vector3(1,1,1));enM(M,()=>{if(m.tor){const a=m.pin?mezcla(TORN,m.pin[0],m.pin[1]):TORN;tornillo(0,m.a?ASOMA:CAB,0,m.r,0,0,a,m.pin?.[1]>.5?'p':'m',m.a)}else if(m.t=='h')boca(m.r,m.a,0,0,0,pint||m.c||c,i%8)})}})}
+  const c=colorDe(it);for(const[i,m]of u.ma.entries()){const q=new T.Quaternion().setFromUnitVectors(ARRIBA,new T.Vector3(...m.n)),M=new T.Matrix4().compose(new T.Vector3(...m.p),q,new T.Vector3(1,1,1));enM(M,()=>{if(m.tor){const a=m.pin?mezcla(TORN,m.pin[0],m.pin[1]):TORN;tornillo(0,m.a?ASOMA:CAB,0,m.r,0,0,a,m.pin?.[1]>.5?'p':'m',m.a)}else if(m.t=='h')boca(m.r,m.a,0,0,0,pint||m.c||c,i%8,m.a?0:bajoM(u,m))})}})}
 function pieza(it,x,y,z){if(it.cu)return volteada(it,x,y,z);if(it.caja){const[w,h,d]=dimCaja(it);paquete(it,x,y,z,w,h,d,it.ccol);return}
  const c=colorDe(it),s=it.tam||1,F=it.forma||'bloque',liso=F=='bloque'||F=='placa'||F=='chapa',R=it.rec||[0,1],G=partes(F,...R),k=Math.max(.1,it.corte||1),l=2*G.hx*s,an=.24*s,hb=altoB(it),ra=it.ra?.length?it.ra:null,h1=ra?hb*(it.pf||.34):0,h0=hb-h1;let m=y+hb;
  if(ra){prisma(F,...R,h0,x,y,z,s,c);talla3(G.p,G.cx,ra,1,h1,x,y+h0,z,s,c)}
  else if(liso)caja(l,hb,an,x,y+hb/2,z,c);
  else prisma(F,...R,hb,x,y,z,s,c);
- if(it.hu)for(const[i,[a,b,r,,v,e]]of it.hu.entries()){const u=(a-G.cx)*s,w=b*s;if(Math.abs(a-G.cx)>G.hx)continue;boca(r,v&&avOk(G,ra,a,b,r,s,e,v),x+u,ra&&enRanura(ra,a,b)?y+h0:y+hb,z+w,c,i%8)}
+ if(it.hu)for(const[i,[a,b,r,,v,e]]of it.hu.entries()){const u=(a-G.cx)*s,w=b*s;if(Math.abs(a-G.cx)>G.hx)continue;boca(r,v&&avOk(G,ra,a,b,r,s,e,v),x+u,ra&&enRanura(ra,a,b)?y+h0:y+hb,z+w,c,i%8,ra&&enRanura(ra,a,b)?h0:hb)}
  if(it.g&&!it.est&&!it.hueco&&!it.fre&&!it.col&&k==1&&F!='chapa'){if(liso)caja(.13,.03,.13,x,m+.012,z,'#ffffff');else if(!/^(tubo|ele)/.test(F))prisma(F,0,1,.012,x,m,z,s*.45,'#ffffff')}}
 function chispas(x,y,z,t,n,alc,sube,cs,r){if(still)return;for(let i=0;i<n;i++){const k=t*1.6+i/n,u=k%1,a=i*2.4+Math.floor(k)*1.9,q=e=>[x+Math.cos(a)*alc*e,Math.max(H+.01,y+sube*(.6+.4*Math.sin(i*5))*e-1.1*e*e*sube),z+Math.sin(a)*alc*e];tubo(q(Math.max(0,u-.13)),q(u),r,cs[i%cs.length],'l')}}
 // resplandor: un círculo de luz que siempre mira a la cámara
