@@ -1366,7 +1366,7 @@ function autoRobot(r){const linea=c=>{const v=new Set([c]),q=[c];while(q.length)
 const mark=()=>{hist.push(JSON.stringify(full()));if(hist.length>60)hist.shift();verUndo()};
 // fuera del modo edición solo se deshacen cambios de programa y de ajustes, no del trazado
 const trazo=l=>l.map(c=>c.slice(0,4).join()+c[5]).sort().join(';'),puedeUndo=()=>hist.length>0&&(edit||(h=>h.tam+''==[W,H]+''&&trazo(h.lay)==trazo(S.save()))(JSON.parse(hist[hist.length-1]))),verUndo=()=>{$('undo').disabled=!puedeUndo()};
-const edited=()=>{verUndo();for(const c of S.lista)if(c.k=='robot'&&!c.p.de&&!c.p.a&&!bloq(c))autoRobot(c);S.zero();persist();drawProg();stats()};
+const edited=cartel=>{verUndo();for(const c of S.lista)if(c.k=='robot'&&!c.p.de&&!c.p.a&&!bloq(c))autoRobot(c);if(!cartel)S.zero();persist();drawProg();stats()};
 
 // --- dibujo
 const cv=$('cv'),g0=cv.getContext('2d');let VW=0,VH=0,V={};
@@ -1691,7 +1691,7 @@ const place=(k,x,y,d)=>{const c=mkCell(k,x,y,d,{},name(k));S.put(c);if(k!='cinta
 let ptr=null;
 const libre=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!S.at(x,y);
 function mueve(c,x,y){{const no=noMover(c);if(no){$('msg').textContent=no;return false}}if(!libre(x,y)){$('msg').textContent=x>=0&&y>=0&&x<W&&y<H?'Esa casilla está ocupada. Suéltalo en una libre':'Suéltalo dentro de la planta';return false}
- mark();S.move(c,x,y);endereza();sel=c;edited();insp();return true}
+ mark();S.move(c,x,y);endereza();sel=c;edited(c.k=='cartel');insp();return true}
 // dos dedos: mover y ampliar a la vez, con cualquier herramienta
 const dedos=new Map();let pinza=null;
 const medio=()=>{const r=cv.getBoundingClientRect(),[a,b]=[...dedos.values()];return{g:Math.atan2(b[1]-a[1],b[0]-a[0]),x:(a[0]+b[0])/2-r.left,y:(a[1]+b[1])/2-r.top,d:Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))}};
@@ -1725,9 +1725,9 @@ cv.onpointerup=e=>{dedos.delete(e.pointerId);if(pinza){if(!dedos.size)pinza=null
  if(mover&&sel){const h=hit(e);if(h&&mueve(sel,...h))setTool('sel');return}
  const c=S.at(...p.h);
  if(elige&&sel?.k=='robot'){if(c&&puede(sel,c,elige)){mark();ponRobot(elige,c.x+','+c.y);setTool('sel');edited();insp()}else $('msg').textContent='Ahí no puede. Toca una de las casillas marcadas en amarillo';return}
- if(tool=='borrar'){const no=noMover(c);if(no)$('msg').textContent=no;else if(c){mark();S.del(...p.h);if(sel==c)sel=null;edited();insp()}return}
+ if(tool=='borrar'){const no=noMover(c);if(no)$('msg').textContent=no;else if(c){mark();S.del(...p.h);if(sel==c)sel=null;edited(c.k=='cartel');insp()}return}
  if(c||tool=='sel'){sel=c||null;insp();return}
- mark();sel=place(tool,...p.h,0);edited();insp()};
+ mark();sel=place(tool,...p.h,0);edited(sel?.k=='cartel');insp();if(pideN&&sel?.k=='cartel'){pideN=false;$('p-txt')?.focus();diFich('Escribe tu nombre en el cartel y pulsa otra vez «Ficha pieza final»')}};
 cv.onpointercancel=e=>{dedos.delete(e.pointerId);if(!dedos.size)pinza=null;if(ptr?.ch){hist.push(ptr.snap);edited()}ptr=null};
 
 // --- panel de la entrada: tipos de pieza
@@ -2034,7 +2034,7 @@ const mira=e=>/^[a-z]-[pk]$/.test(e.id)||/^g\d+$/.test(e.closest('[data-pz]')?.d
 for(const n of['input','change','click','pointerdown'])$('insp').addEventListener(n,e=>{if(e.target.id=='p-bloq'){e.stopPropagation();if(n=='change'&&avanzado&&sel){mark();if(e.target.checked)sel.p.bloq=1;else delete sel.p.bloq;persist()}return}
  if(!bloq(sel))return;if(mira(e.target)){setTimeout(cierraPanel);return}e.stopPropagation();e.preventDefault()},true);
 const aMover=()=>{{const no=noMover(sel);if(no){$('msg').textContent=no;return}}setTool('sel');mover=true;$('msg').textContent='Toca la casilla libre donde ponerlo';cv.scrollIntoView({block:'center',behavior:still?'auto':'smooth'})};
-const turn=()=>{if(edit&&sel&&sel.k!='robot'&&!bloq(sel)){mark();sel.d=(sel.d+1)%4;for(const i of sel.it)if(sel.k=='desvio')i.ex=sel.d;ldir=sel.d;edited()}},kill=()=>{if(edit&&sel){const no=noMover(sel);if(no){$('msg').textContent=no;return}mark();S.del(sel.x,sel.y);sel=null;edited();insp()}};
+const turn=()=>{if(edit&&sel&&sel.k!='robot'&&!bloq(sel)){mark();sel.d=(sel.d+1)%4;for(const i of sel.it)if(sel.k=='desvio')i.ex=sel.d;ldir=sel.d;edited(sel.k=='cartel')}},kill=()=>{if(edit&&sel){const no=noMover(sel);if(no){$('msg').textContent=no;return}mark();const k=sel.k;S.del(sel.x,sel.y);sel=null;edited(k=='cartel');insp()}};
 
 // --- resultados
 const gen=(c,t)=>c.k=='robot'?t.replace(/\b(averiad|bloquead|parad|ocupad)a\b/g,'$1o').replace('Acelérala o pon otra','Acelera el giro o pon otro'):t;
@@ -2115,7 +2115,7 @@ const tapa=(v,o)=>{v.classList.toggle('oculto',o);const t=o?'password':'text';if
 let pendiente=null;
 function editaCartel(c,el){const v=$('p-txt');let antes=c.p.txt,marcado=false;const vivo=()=>S.at(c.x,c.y)==c,vuelve=()=>{if(marcado){marcado=false;hist.pop();verUndo()}c.p.txt=antes;persist()};
  el.oninput=()=>{vista=null;const o=oculto(v.value);tapa(v,o);if(o){if(marcado)vuelve();return}if(!marcado){mark();marcado=true}c.p.txt=limpiaCartel(v.value);persist()};
- let vista=null;const confirma=()=>{const t=v.value;if(t.trim()==antes.trim()||t===vista)return;vista=t;esClave(t).then(k=>{if(k){if(vivo()){vuelve();if(!antes.trim()){S.del(c.x,c.y);if(sel==c)sel=null;edited()}insp()}setAvanzado(true)}
+ let vista=null;const confirma=()=>{const t=v.value;if(t.trim()==antes.trim()||t===vista)return;vista=t;esClave(t).then(k=>{if(k){if(vivo()){vuelve();if(!antes.trim()){S.del(c.x,c.y);if(sel==c)sel=null;edited(true)}insp()}setAvanzado(true)}
   else if(oculto(t)){v.value=antes;tapa(v,false);$('msg').textContent='Palabra no reconocida'}else{antes=c.p.txt;marcado=false}})};el.onchange=v.onblur=confirma;pendiente=confirma;
  el.onkeydown=e=>{if(e.target==v&&e.key=='Enter')v.blur()};
  el.onclick=e=>{const i=e.target.id;if(i=='mover')aMover();else if(i=='girar')turn();else if(i=='quitar')kill()}}
@@ -2172,9 +2172,9 @@ function fotoJ(w,h,fn,fondo='#e9eef6',q=.86){const c=document.createElement('can
 const fotoEst=c=>fotoJ(570,430,g=>{if(g3){g3.icono({...c,holg:/taladro|manip|prensa|torneado|laser|atorn|pintura|robot/.test(c.k)?1.24:1.08},g,570,430);ld=0}else{const v={iso:true,s:c.k=='robot'?165:145,ox:285,oy:c.k=='fuente'?190:250};if(c.k=='pulmon'||c.k=='fuente')v.s=165;const era=S;celda(g,v,c,0);if(c.k=='robot')brazo(g,v,c,.72);S=era}});
 const fotoPi=(o,w,h)=>fotoJ(w,h,g=>{const[a,b]=mitad(o),A=altoDe(o);o={...o,la:0,lg:0};const L=Math.max(.2,A/.25,Math.max(a,b)/.2);if(g3){g3.retrato({...o,lejos:L},g,w,h);ld=0}else item(g,{iso:true,s:w*.95/L,ox:w/2,oy:h/2+A*w*.6/L},o,0,0,0)});
 const respira=()=>new Promise(r=>setTimeout(r,0));
-async function fichaPdf(avisa){const F=[];let mas=0;for(const q of finales()){if(F.length>=MAXFI){mas++;continue}q.V=vistasDe(q.o);await respira();const f=F.find(f=>mismas(f,q));if(!f){F.push(q);continue}f.n+=q.n;for(const[n,k]of q.en)f.en.set(n,(f.en.get(n)||0)+k);if(f.it.bad&&!q.it.bad){f.it=q.it;f.o=q.o;f.V=q.V}}if(!F.length)return null;const P=hazPdf(),hoy=new Date().toLocaleDateString('es-ES'),X0=15,AN=180;let nf0=0;
+async function fichaPdf(nombre,avisa){const F=[];let mas=0;for(const q of finales()){if(F.length>=MAXFI){mas++;continue}q.V=vistasDe(q.o);await respira();const f=F.find(f=>mismas(f,q));if(!f){F.push(q);continue}f.n+=q.n;for(const[n,k]of q.en)f.en.set(n,(f.en.get(n)||0)+k);if(f.it.bad&&!q.it.bad){f.it=q.it;f.o=q.o;f.V=q.V}}if(!F.length)return null;const P=hazPdf(),hoy=new Date().toLocaleDateString('es-ES'),X0=15,AN=180;let nf0=0;
  for(const[i,q]of F.entries()){avisa?.(i+1,F.length);await respira();const{o,it}=q,ru=porEquipo(it.ru||o.ru||[]),ent=ru.filter(p=>p.c.k=='fuente'),nom=[...new Set(ent.map(p=>nomPieza(p.c.out)))].join(' + ')||'Pieza',en=[...q.en].map(([n,k])=>`${n} (${k})`).join(', ');
-  const cab=(sig)=>{P.hoja();P.foto('logo',()=>LOGOJ,X0,11,16,16*LOGO_H);P.texto(X0+21,18,'Ficha pieza final'+(sig?' (continuación)':''),18,{b:1});P.texto(X0+21,24,nom,10.5,{w:120,col:'#4b5a72'});P.texto(X0+AN,18,`Pieza ${i+1} de ${F.length}`,11,{b:1,al:'d'});P.texto(X0+AN,24,hoy,9.5,{al:'d',col:'#4b5a72'});P.lineas([[X0,29,X0+AN,29]],.6,'#1b4fa0')};cab();
+  const cab=(sig)=>{P.hoja();P.foto('logo',()=>LOGOJ,X0,11,16,16*LOGO_H);P.texto(X0+21,16.5,'Ficha pieza final'+(sig?' (continuación)':''),17,{b:1});P.texto(X0+21,22.5,nombre,12,{b:1,w:130,col:'#1b4fa0'});P.texto(X0+21,27.3,nom,9.5,{w:130,col:'#4b5a72'});P.texto(X0+AN,16.5,`Pieza ${i+1} de ${F.length}`,11,{b:1,al:'d'});P.texto(X0+AN,22.5,hoy,9.5,{al:'d',col:'#4b5a72'});P.lineas([[X0,30.5,X0+AN,30.5]],.6,'#1b4fa0')};cab();
   // vistas: alzado arriba a la izquierda, planta debajo y perfil izquierdo a la derecha
   const V=q.V,[w,h,d]=V.med.map(v=>v*1000),esc=[1,2,2.5,5,10,20].find(e=>w/e<=84&&d/e<=70&&h/e<=66&&(h+d)/e<=112&&(w+d)/e<=130)||50,k=1000/esc,aw=w/esc,ah=h/esc,ad=d/esc,x0=X0+18+Math.max(0,(66-aw)/2),y0=43,yb=y0+Math.max(ah,18),xp=x0+aw+26+Math.max(0,(120-aw-ad)/8),yp=yb+20,Y1=Math.max(yp+ad+14,yb+80);
   P.rect(X0,34,AN,Y1-34);const vis=(n,tit,x,y,W,H,A,B)=>{const u=V[n],m=([a,b])=>[x+(a-A)*k,y-(b-B)*k],l=t=>t.map(s=>[...m(s),...m([s[2],s[3]])]);P.texto(x+W/2,y-H-3,tit,8,{al:'c',col:'#4b5a72'});
@@ -2196,7 +2196,10 @@ let LOGOJ='';{const i=new Image;i.onload=()=>{LOGOJ=fotoJ(500,Math.round(500*LOG
 const verFicha=()=>{const b=$('ficha');if(!b.disabled)b.hidden=!hecha&&!enSalida().length};
 // el iPhone solo deja compartir justo después de tocar: si se ha tardado en crearla, se guarda con un segundo toque
 let hecha=null;const daFicha=async()=>{const[u,n]=hecha;hecha=await baja(u,n,'application/pdf','Ficha en PDF','Ficha',true)=='toca'?[u,n]:null;$('ficha').textContent=hecha?'Guardar la ficha':'Ficha pieza final';if(hecha)diFich('La ficha está lista. Toca «Guardar la ficha»');verFicha()};
-$('ficha').onclick=async()=>{const b=$('ficha');if(b.disabled)return;if(hecha)return daFicha();if(!enSalida().length)return;b.disabled=true;const ini=b.textContent,seguia=play;if(seguia)setPlay(false);try{await respira();const u=await fichaPdf((i,n)=>{b.textContent=n>1?`Preparando ${i} de ${n}…`:'Preparando…'});if(u){hecha=[new Blob([u],{type:'application/pdf'}),nomFich('ficha-pieza-final','pdf')];await daFicha()}}catch(e){console.warn('Ficha:',e);hecha=null;diFich('No se ha podido crear la ficha')}finally{if(!hecha)b.textContent=ini;b.disabled=false;if(seguia)setPlay(true);verFicha()}};
+// la ficha lleva el nombre de quien la hace: hace falta un cartel con texto. No valen los que tienen el bloqueo puesto, que son del ejercicio
+async function nombres(){const l=[];for(const c of S.lista)if(c.k=='cartel'&&!c.p.bloq){const t=c.p.txt.trim().replace(/\s+/g,' ').normalize('NFC');if(t&&!l.includes(t)&&!await esClave(t))l.push(t)}return l.join(' · ')}
+let pideN=false;function pideNombre(){const c=S.lista.find(c=>c.k=='cartel'&&!c.p.bloq);if(!edit)setEdit(true);if(c){sel=c;insp();$('p-txt')?.focus();diFich('Para crear la ficha, escribe tu nombre en el cartel')}else{pideN=true;setTool('cartel');diFich('Para crear la ficha hace falta un cartel con tu nombre: toca una casilla libre y escríbelo')}}
+$('ficha').onclick=async()=>{const b=$('ficha');if(b.disabled)return;if(hecha)return daFicha();if(!enSalida().length)return;const nombre=await nombres();if(!nombre)return pideNombre();b.disabled=true;const ini=b.textContent,seguia=play;if(seguia)setPlay(false);try{await respira();const u=await fichaPdf(nombre,(i,n)=>{b.textContent=n>1?`Preparando ${i} de ${n}…`:'Preparando…'});if(u){hecha=[new Blob([u],{type:'application/pdf'}),nomFich('ficha-pieza-final-'+(nombre.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-|-$/g,'')||'alumno'),'pdf')];await daFicha()}}catch(e){console.warn('Ficha:',e);hecha=null;diFich('No se ha podido crear la ficha')}finally{if(!hecha)b.textContent=ini;b.disabled=false;if(seguia)setPlay(true);verFicha()}};
 
 // --- comparación de turnos
 function diff(a,b,A,B){if(!a)return B.prog.length?(B.on?'Con programa':'Con el programa apagado'):'Planta de partida';[a,b]=[a,b].map(l=>l.filter(c=>c[0]!='cartel'));const key=l=>l.map(c=>c.slice(0,4).join()).sort().join(';');if(key(a)!=key(b))return'Cambio en el trazado';const o=[];if(A.on!=B.on)o.push(B.on?'Programa encendido':'Programa apagado');else if(JSON.stringify(A.prog)!=JSON.stringify(B.prog))o.push('Cambio en el programa');
