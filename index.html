@@ -304,6 +304,24 @@ const LOGO_IES='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAGeCAQAAABI9X
 // caja como sólido; sus dos caras largas saben dónde va el logotipo: centro O y ejes X e Y del dibujo. [a,b] es la parte que queda si se ha cortado
 function cajaS([w,h,d],[a,b]=[0,1]){const S=prismaS(rect(-w/2,w/2,-d/2,d/2),0,h,'c'),W=w/(b-a),[L,A]=logoC(W,h);for(const c of S.c)if(Math.abs(c.n[2])>.9)c.lo={O:[-w/2+(.5-a)*W,h/2,c.n[2]*d/2],X:[c.n[2]/L,0,0],Y:[0,1/A,0]};return S}
 const memoS=new Map;
+const TORN='#dde3e9';
+const mezcla=(a,b,f)=>{f=Math.round(f*12)/12;const n=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),p=n(a),q=n(b);return'#'+p.map((v,i)=>Math.round(v+(q[i]-v)*f).toString(16).padStart(2,'0')).join('')};
+// agujero de verdad, para cuando la sierra lo parte: se vacía el cilindro (y el cono, si va avellanado) y, si llevaba tornillo, se rellena de acero.
+// Cada parte es [de, a, radio en «de», radio en «a»], en metros hacia dentro de la pieza
+const NAG=24;
+function huso(m,[a,b,r,q]){const e=uni(cruz3(m.n,Math.abs(m.n[1])>.9?[1,0,0]:[0,1,0])),w=cruz3(m.n,e),k=(r-q)/(b-a),N=uni([1,k]),O=mas(m.p,m.n,-a),c=Math.cos(Math.PI/NAG),H=[[m.n,pt3(m.n,m.p)-a],[m.n.map(v=>-v),b-pt3(m.n,m.p)]];
+ for(let i=0;i<NAG;i++){const f=(i+.5)/NAG*2*Math.PI,u=mas(e.map(v=>v*Math.cos(f)),w,Math.sin(f)),n=uni(mas(u,m.n,-k*c));H.push([n,pt3(n,mas(O,u,r*c)),{A:m.n,P:m.p,g:1,k:-k,v:1}])}return H}
+function vacia3(l,o){for(const m of o.l){for(const p of m.v){const H=huso(m,p);l=l.flatMap(S=>S.id<0?[S]:quita3(S,H))}
+  for(const p of m.x||[]){const e=uni(cruz3(m.n,Math.abs(m.n[1])>.9?[1,0,0]:[0,1,0])),w=cruz3(m.n,e),R=[p[2],p[3]].map((r,j)=>Array.from({length:NAG},(_,i)=>{const f=i/NAG*2*Math.PI;return mas(mas(mas(m.p,m.n,-p[j]),e,r*Math.cos(f)),w,r*Math.sin(f))})),k=(p[2]-p[3])/(p[1]-p[0]);
+   l.push({m:m.c,id:-1,c:[{v:R[0],n:m.n},{v:[...R[1]].reverse(),n:m.n.map(v=>-v)},...R[0].map((a,i)=>{const j=(i+1)%NAG,f=(i+.5)/NAG*2*Math.PI,u=mas(e.map(v=>v*Math.cos(f)),w,Math.sin(f));return{v:[R[1][i],R[1][j],R[0][j],a],n:uni(mas(u,m.n,-k*Math.cos(Math.PI/NAG))),s:{A:m.n,P:m.p,g:1,k:-k,v:1}}})]})}}return l}
+// lo que hay de pieza bajo un agujero, hasta 16 cm
+const gruesos=new WeakMap,bajoM=(u,m)=>{let g=gruesos.get(m);if(g===undefined){g=.01;while(g<.16&&enSolido(u,mas(m.p,m.n,-g)))g+=.01;gruesos.set(m,g)}return g};
+// marcas de cu que parte alguno de los planos l (posiciones a lo largo de la dirección N de la estación)
+const partidas=(cu,N,l)=>cu.ma.filter(m=>{if(m.t!='h')return false;const c=pt3(marcaE(cu,m),N),n=pt3(mv(cu.R,m.n),N),R=(m.a?rAve(m.r,m.a):m.tor?m.r*1.25:m.r)*Math.sqrt(Math.max(0,1-n*n));return l.some(x=>Math.abs(x-c)<R-2e-4)});
+function vacia(cu,l){if(!l.length)return cu;const L=l.map(m=>{const g=bajoM(cu,m),fin=g>.045?Math.min(.13,g*.85):g+.002,r=m.r,R=m.a?rAve(r,m.a):r,b={p:m.p,n:m.n};
+  if(m.tor){const s=r*.6,z=Math.min(LTOR,fin),h=m.a?CABA(r,m.a):0,H=r*RCAB(m.a||0),x=m.a?[[-ASOMA,h,H,s],[h,Math.max(h+.002,z),s,s]]:[[-CAB,0,r*1.25,r*1.25],[0,z,s,s]];return{...b,v:m.a?x:x.slice(1),x,c:m.pin?mezcla(TORN,m.pin[0],m.pin[1]):TORN}}
+  return{...b,v:[[-.001,fin,r,r],...(m.a?[[-.001,R-r,R+.001,r]]:[])]}});
+ return{...conOp(cu,{t:'h',l:L}),ma:cu.ma.filter(m=>!l.includes(m))}}
 function solido3(cu){if(cu.S)return cu.S;const k=cu.k||(cu.k=JSON.stringify([cu.b,cu.ops],(_,v)=>typeof v=='number'?Math.round(v*1e5)/1e5:v));let l=memoS.get(k);if(l)return l;const b=cu.b;let nb=1;
  if(b.nada)l=[];else if(b.caja){const[w,h,d]=b.caja;l=[cajaS(b.caja,b.clo),prismaS(rect(-w/2-.002,w/2+.002,-.03,.03),.002,h+.003,'t')]}
  else{const g=partes(b.F,...b.R),cv=/^(cilindro|tubo)/.test(b.F),h0=b.ra?b.hb*(1-b.pf):b.hb;l=g.p.map(p=>prismaS(p,0,h0,'b',g.cx,b.s,cv));if(b.ra)l.push(...tallada(g.p,b.ra).p.map(p=>prismaS(p,h0,b.hb,'b',g.cx,b.s,cv)));
@@ -312,10 +330,11 @@ function solido3(cu){if(cu.S)return cu.S;const k=cu.k||(cu.k=JSON.stringify([cu.
   else if(o.t=='c'){const n=o.a?[Math.cos(o.a*RAD),0,Math.sin(o.a*RAD)]:[1,0,0];l=l.map(S=>{const a=parte3(S,...loc(n,o.x1));return a&&parte3(a,...loc(n.map(v=>-v),-o.x0))}).filter(Boolean)}
   else if(o.t=='t')l=gira3(l,o,loc);
   else if(o.t=='p')l=prensa3(l,o,loc);
+  else if(o.t=='h')l=vacia3(l,o);
   else if(o.t=='g')l=graba3(l,o,cu.ops.indexOf(o));
   else if(o.t=='a'){const[R,T]=sobre3(o),n=nb;nb+=cuerpos(o.p.ops);l=l.concat(solido3({b:o.p.b,ops:o.p.ops}).map(S=>({...lleva3(S,R,T,o.e),id:S.id<0?-1:n+(S.id||0),m:S.m=='b'?'a'+o.c:S.m=='c'?'a'+o.cc:S.m})))}
   else l.push(...cordon3(o))}
- if(memoS.size>300)memoS.clear();memoS.set(k,l);return l}
+ if(k.includes('"t":"h"'))l.cose=1;if(memoS.size>300)memoS.clear();memoS.set(k,l);return l}
 const tr3=M=>[0,3,6,1,4,7,2,5,8].map(i=>M[i]);
 // el mismo sólido con otra postura y escala
 const lleva3=(S,R,T,e)=>{const p=a=>mas(mv(R,a).map(v=>v*e),T),ejes=q=>({O:p(q.O),X:mv(R,q.X).map(v=>v/e),Y:mv(R,q.Y).map(v=>v/e)});return{...S,c:S.c.map(c=>({v:c.v.map(p),n:mv(R,c.n),...(c.lo&&{lo:ejes(c.lo)}),...(c.gr&&{gr:c.gr.map(q=>({...ejes(q),im:q.im,j:-1}))}),s:c.s&&{...c.s,A:mv(R,c.s.A),P:p(c.s.P),...(c.s.r?{r:c.s.r.map(v=>v*e)}:{})}}))}};
@@ -589,8 +608,8 @@ const iguales=n=>Array.from({length:n+1},(_,i)=>i/n);
 function cortesDe(o,p){if(p.med!='x'||!o)return iguales(p.trozos);const L=largoDe(o)*100,F=[1];let s=0;for(let i=0;i<p.trozos-1;i++){s+=p.cms[i];if(s>L-.45)break;F.unshift(1-s/L)}F.unshift(0);return F}
 // trozo de la pieza entre los cortes i y j de n (cuántos trozos iguales, o la lista de cortes), y dónde queda su centro a lo largo de la pieza; null si ahí no hay material
 const memoTz=new WeakMap;
-function trozo(o,i,j,n,ang=0){const F=Array.isArray(n)?n:iguales(n),A=F[i],B=F[j];n=F.length-1;if(!i&&j==n)return[o,0];const L=largoDe(o);if(!ang)return[rebana(o,A,B),L*(A+B-1)/2];const k=[i,j,F,ang,o.col,o.ccol,o.g].join();let m=memoTz.get(o);if(!m||m.cu!=o.cu)memoTz.set(o,m={cu:o.cu});if(m[k]!==undefined)return m[k];
- const c=aSolido({...o,g:0}),C=Math.cos(ang*RAD),s=Math.sin(ang*RAD),x0=i?(A-.5)*L*C:-9,x1=j<n?(B-.5)*L*C:9,u=conOp(c,{t:'c',x0,x1,a:ang}),a=[9,9,9],b=[-9,-9,-9];
+function trozo(o,i,j,n,ang=0){const F=Array.isArray(n)?n:iguales(n),A=F[i],B=F[j];n=F.length-1;if(!i&&j==n)return[o,0];const L=largoDe(o);if(!ang&&!(o.cu?o.cu.ma.length:o.hu?.length))return[rebana(o,A,B),L*(A+B-1)/2];const k=[i,j,F,ang,o.col,o.ccol,o.g,o.hu?.length].join();let m=memoTz.get(o);if(!m||m.cu!=o.cu)memoTz.set(o,m={cu:o.cu});if(m[k]!==undefined)return m[k];
+ let c=aSolido({...o,g:0});const C=Math.cos(ang*RAD),s=Math.sin(ang*RAD),x0=i?(A-.5)*L*C:-9,x1=j<n?(B-.5)*L*C:9,pa=partidas(c,[C,0,s],[x0,x1]);if(!ang&&!pa.length)return m[k]=[rebana(o,A,B),L*(A+B-1)/2];c=vacia(c,pa);const u=conOp(c,{t:'c',x0,x1,a:ang}),a=[9,9,9],b=[-9,-9,-9];
  for(const S of solido3(u))for(const f of S.c)for(const p of f.v)mas(mv(u.R,p),u.T).forEach((v,i)=>{a[i]=Math.min(a[i],v);b[i]=Math.max(b[i],v)});if(a[0]>b[0])return m[k]=null;
  const x=(a[0]+b[0])/2,z=(a[2]+b[2])/2,ma=c.ma.filter(m=>{const p=marcaE(c,m),d=p[0]*C+p[2]*s;return d>=x0&&d<=x1});
  return m[k]=[{...o,corte:(o.corte||1)*(B-A),cu:sinAve({...u,T:[u.T[0]-x,u.T[1]-a[1],u.T[2]],o:Math.abs(z)>1e-4?[0,z]:null,hx:(b[0]-a[0])/2,hz:(b[2]-a[2])/2,h:b[1]-a[1],ma})},x]}
@@ -975,12 +994,18 @@ function tapa3(l){if(l.length<9)return c=>[c];const E=l.map(S=>S.c.map(c=>[c.n,p
   for(let j=0;j<E.length&&Q.length;j++){const[x,y]=B[j];if(a.some((v,i)=>v>y[i]||b[i]<x[i]))continue;const H=E[j].map(([n,d])=>[n,d+2e-5-pt3(n,c.n)*4e-5]);if(H.some(([n,d])=>c.v.every(p=>pt3(n,p)>d-1e-6)))continue;
    Q=Q.flatMap(v=>{const o=[];let q=v;for(const[n,d]of H){const f=parteV(q,n.map(x=>-x),-d);q=parteV(q,n,d);if(f.length>2&&ancha(f))o.push(f);if(q.length<3||!ancha(q))return[v]}return o})}return Q};
  const ancha=v=>{let s=[0,0,0],L=0;for(let i=1;i<v.length;i++){L=Math.max(L,Math.hypot(...mas(v[i],v[0],-1)));if(i<v.length-1)s=mas(s,cruz3(mas(v[i],v[0],-1),mas(v[i+1],v[0],-1)))}return Math.hypot(...s)>L*6e-5};
- return c=>{const m=c.v.reduce((a,v)=>mas(a,v,1/c.v.length),[0,0,0]),en=(v,k)=>dentro3(mas(mas(m,mas(v,m,-1),k),c.n,4e-5)),oc=en(m,0);if(oc&&c.v.every((v,i)=>[.25,.5,.75,.97].every(k=>en(v,k)&&en(mas(v,c.v[(i+1)%c.v.length]).map(x=>x/2),k))))return[];if(c.s)return[c];const Q=fuera3(c);if(!Q.length)return[];const N=c.v.map((v,i)=>{const e=mas(c.v[(i+1)%c.v.length],v,-1),n=c.n,k=[e[1]*n[2]-e[2]*n[1],e[2]*n[0]-e[0]*n[2],e[0]*n[1]-e[1]*n[0]],L=Math.hypot(...k)||1,s=pt3(k,mas(v,m,-1))<0?-1:1;return k.map(x=>x*s/L)});
+ return c=>{const m=c.v.reduce((a,v)=>mas(a,v,1/c.v.length),[0,0,0]),en=(v,k)=>dentro3(mas(mas(m,mas(v,m,-1),k),c.n,4e-5)),oc=en(m,0);if(oc&&c.v.every((v,i)=>[.25,.5,.75,.97].every(k=>en(v,k)&&en(mas(v,c.v[(i+1)%c.v.length]).map(x=>x/2),k))))return[];if(c.s&&!c.s.v)return[c];const Q=fuera3(c);if(!Q.length)return[];const N=c.v.map((v,i)=>{const e=mas(c.v[(i+1)%c.v.length],v,-1),n=c.n,k=[e[1]*n[2]-e[2]*n[1],e[2]*n[0]-e[0]*n[2],e[0]*n[1]-e[1]*n[0]],L=Math.hypot(...k)||1,s=pt3(k,mas(v,m,-1))<0?-1:1;return k.map(x=>x*s/L)});
   // de una pared que asoma solo en parte se dibuja justo lo que asoma, para que su canto no raye la cara de fuera
   if(Q.length!=1||Q[0]!=c.v)return Q.map(v=>({...c,v}));
   // cada borde se separa por igual, también en los trozos muy finos
   return[{...c,v:c.v.flatMap((v,i)=>[N[(i||N.length)-1],N[i]].map(n=>mas(v,n,3e-4)))}]}}
-function solidoG(id){const[l,m]=recetas.get(id),p=[],n=[],tapa=tapa3(l);for(const S of l)if(S.m==m)for(const c of S.c.flatMap(liso3).flatMap(tapa))for(let i=1;i<c.v.length-1;i++)for(const a of[c.v[0],c.v[i],c.v[i+1]]){p.push(...a);if(c.s?.e)n.push(...uni(mas(a,c.s.P,-1)).map(v=>v*c.s.g));else if(c.s){const{A,P,g,k}=c.s,d=mas(a,P,-1),u=uni(mas(d,A,-pt3(d,A)));n.push(...uni(mas(u.map(v=>v*g),A,k)))}else n.push(...c.n)}
+// caras que se dibujan de un sólido. En los que llevan agujeros partidos, cada borde pasa por todas las esquinas que toca, para que no queden rendijas
+function caras3(l){if(l.caras)return l.caras;const tapa=tapa3(l),C=l.flatMap(S=>S.c.flatMap(liso3).flatMap(tapa).map(c=>({...c,m:S.m})));if(!l.cose)return l.caras=C;
+ const V=[],M=new Map,E=4e-5,une=a=>{const q=a.map(v=>Math.round(v/E));for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const b=M.get((q[0]+i)+','+(q[1]+j)+','+(q[2]+k));if(b)return b}M.set(q.join(),a);V.push(a);return a};
+ for(const c of C)c.v=c.v.map(une).filter((a,i,v)=>a!=v[(i+1)%v.length]);V.sort((a,b)=>a[0]-b[0]);const desde=x=>{let a=0,b=V.length;while(a<b){const m=a+b>>1;V[m][0]<x?a=m+1:b=m}return a};
+ return l.caras=C.filter(c=>c.v.length>2).map(c=>{const v=c.v.flatMap((a,i)=>{const b=c.v[(i+1)%c.v.length],d=mas(b,a,-1),L=pt3(d,d),R=[],x1=Math.max(a[0],b[0])+E;for(let j=desde(Math.min(a[0],b[0])-E);j<V.length&&V[j][0]<=x1;j++){const p=V[j];if(p==a||p==b||p[1]<Math.min(a[1],b[1])-E||p[1]>Math.max(a[1],b[1])+E||p[2]<Math.min(a[2],b[2])-E||p[2]>Math.max(a[2],b[2])+E)continue;const e=mas(p,a,-1),t=pt3(e,d)/L;if(t>0&&t<1&&Math.hypot(...mas(e,d,-t))<E)R.push([t,p])}return[a,...R.sort((x,y)=>x[0]-y[0]).map(r=>r[1])]});
+  if(v.length==c.v.length)return c;const m=v.reduce((s,a)=>mas(s,a,1/v.length),[0,0,0]);return{...c,v:[m,...v,v[0]]}})}
+function solidoG(id){const[l,m]=recetas.get(id),p=[],n=[];for(const c of caras3(l))if(c.m==m)for(let i=1;i<c.v.length-1;i++)for(const a of[c.v[0],c.v[i],c.v[i+1]]){p.push(...a);if(c.s?.e)n.push(...uni(mas(a,c.s.P,-1)).map(v=>v*c.s.g));else if(c.s){const{A,P,g,k}=c.s,d=mas(a,P,-1),u=uni(mas(d,A,-pt3(d,A)));n.push(...uni(mas(u.map(v=>v*g),A,k)))}else n.push(...c.n)}
  recetas.delete(id);const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g}
 // prisma con el perfil de un trozo de pieza, de altura 1 y centrado
 function prismaG(id){const[,f,a,b]=id.split('|'),g=partes(f,+a,+b),p=[],n=[],c=g.cx,t=(...q)=>{for(const v of q)p.push(...v)};
@@ -1077,10 +1102,8 @@ const red=v=>Math.round(v*1e4)/1e4,talla3=(P,cx,l,e,h,x,y,z,s,c)=>forma('T'+JSON
 const ARRIBA=new T.Vector3(0,1,0);
 // boca de un agujero en la superficie; a, parte avellanada, e i, su número, para que dos conos que se pisen no parpadeen
 // g, grueso de la pieza bajo el agujero: la broca entra hasta 13 cm sin llegar al fondo, y una chapa la atraviesa
-const gruesos=new WeakMap,bajoM=(u,m)=>{let g=gruesos.get(m);if(g===undefined){g=.01;while(g<.16&&enSolido(u,mas(m.p,m.n,-g)))g+=.01;gruesos.set(m,g)}return g};
 function boca(r,a,x,y,z,c,i,g){if(!a)return g>.045?forma('plano',r,Math.min(.13,g*.85),r,x,y+.0007,z,c,'j'):forma('plano',r,r,r,x,y+.0007,z,'#0d131c');const R=rAve(r,a),k=Math.round(r/R*40)/40,v=g>.045?0:1,f='avell'+k+'_'+v;FORMA[f]??=()=>avell(k,v);forma(f,R,v?Math.max(.004,g):Math.min(.13,g*.85),R,x,y+.0004+i*.00004,z,c,'k')}
 // tornillo con la cabeza a la altura y; g es su giro y L lo que asoma la rosca
-const TORN='#dde3e9';
 function tornillo(x,y,z,r,g=0,L=LTOR,col=TORN,mat='m',av){if(av){const h=CABA(r,av),R=r*RCAB(av);if(L){cil(r*.6,L,x,y-h-L/2,z,ACE,'m');forma('helice',r*.72,L*.9,r*.72,x,y-h-L*.5,z,ACE,'m',0,g);forma('avtor',R,h,R,x,y-h/2,z,col,mat)}else forma('plano',R,R,R,x,y,z,col,mat);for(const a of[0,PI/2])caja(R*1.2,.0008,r*.36,x,y,z,'#1c2430','p',0,g+a);return}
  if(L){cil(r*.6,L,x,y-CAB-L/2,z,ACE,'m');forma('helice',r*.72,L*.9,r*.72,x,y-CAB-L*.5,z,ACE,'m',0,g)}cil(r*1.25,CAB,x,y-CAB/2,z,col,mat);for(const a of[0,PI/2])caja(r*1.6,.002,r*.34,x,y,z,'#1c2430','p',0,g+a)}
 function volteada(it,x,y,z){const u=it.cu,l=solido3(u),pint=it.bad?'#dc3238':it.col;enM(postura(u.R,[u.T[0]+x,u.T[1]+y,u.T[2]+z]),()=>{
@@ -1408,7 +1431,6 @@ function line(g,v,pts,col,lw){g.beginPath();pts.forEach((p,i)=>{const q=pr(v,...
 const arrow=(g,v,c,d,u,z,col,k=.16)=>line(g,v,[loc(c,d,u-k*.6,-k,z),loc(c,d,u+k*.4,0,z),loc(c,d,u-k*.6,k,z)],col,Math.max(1.5,v.s*.07));
 const LUZ={trabajo:'#35d07f',espera:'#ffffff',bloqueo:'#ff8a1f',averia:'#ff3b41',parada:'#8fa0ba'};
 const agujero=(g,v,x,y,z,r,c='#1d2531')=>poly(g,v,Array.from({length:12},(_,i)=>[x+Math.cos(i*Math.PI/6)*r,y+Math.sin(i*Math.PI/6)*r,z]),c);
-const mezcla=(a,b,f)=>{f=Math.round(f*12)/12;const n=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),p=n(a),q=n(b);return'#'+p.map((v,i)=>Math.round(v+(q[i]-v)*f).toString(16).padStart(2,'0')).join('')};
 const colorDe=it=>it.bad?'#dc3238':it.col||it.color||'#ffb52e',cintaDe=q=>q.bad?'#ff8f94':q.col?q.col:q.color&&q.color!='#ffb52e'?q.color:'#f6e3c4';
 function paquete(g,v,x,y,z,a,h,q,fondo,sx=1){const m=a/2*sx,t=z+h,c=cintaDe(q);box(g,v,x,y,a*sx,a,z,h,fondo||'#d9a066');poly(g,v,[[x-m,y-.05,t],[x+m,y-.05,t],[x+m,y+.05,t],[x-m,y+.05,t]],c);if(v.iso)poly(g,v,[[x+m,y-.05,t],[x+m,y+.05,t],[x+m,y+.05,t-.09],[x+m,y-.05,t-.09]],shade(c,-.25))}
 let RUM=null; // sentido en que avanza la pieza que se dibuja
