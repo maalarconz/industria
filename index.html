@@ -406,7 +406,6 @@ const DCAT={"Procesos de fabricación":"Processos de fabricació",
 "Coge":"Agafa",
 "Deja":"Deixa",
 "Cargando la vista 3D…":"S’està carregant la vista 3D…",
-"Arrastra para girar la vista. Con dos dedos o la rueda, la acercas":"Arrossega per girar la vista. Amb dos dits o la roda, l’apropes",
 "No se ha podido cargar la vista 3D. Se muestra el dibujo sencillo":"No s’ha pogut carregar la vista 3D. Es mostra el dibuix senzill",
 "La parrilla":"La graella",
 ": no se puede cambiar su tamaño":": no se’n pot canviar la mida",
@@ -810,7 +809,6 @@ const DCAT={"Procesos de fabricación":"Processos de fabricació",
 "El fichero «":"El fitxer «",
 "» no es una planta del simulador":"» no és una planta del simulador",
 "No se ha podido leer el ejercicio «":"No s’ha pogut llegir l’exercici «",
-"Ejercicio «":"Exercici «",
 "Pieza vista desde arriba con sus {}":"Peça vista des de dalt amb els seus {}",
 "Arrastra los {} en el dibujo o toca la pieza para añadir otro.":"Arrossega els {} al dibuix o toca la peça per afegir-ne un altre.",
 "Como máximo, {} {}.":"Com a màxim, {} {}.",
@@ -877,7 +875,6 @@ const DCAT={"Procesos de fabricación":"Processos de fabricació",
 "{}: niveles {} → {}":"{}: nivells {} → {}",
 "cortes: {} → {}":"talls: {} → {}",
 "{} descargada: {}":"{} descarregada: {}",
-"» cargado":"» carregat",
 "{} piezas":"{} peces",
 "{} pieza":"{} peça",
 "nivel {}":"nivell {}",
@@ -2678,7 +2675,7 @@ function dibuja3(g){if(!g3){txt(g,[VW/2,VH/2],TR('Cargando la vista 3D…'),16);
  for(const[c,t]of pq){const q=P(c.x+.5,c.y+.5,.75);if(dentro(q))txt(g,q,t,fs+1)}
  for(const c of S.lista){if(c.off){const q=P(c.x+.5,c.y+.5,Math.min(1,g3.altura(c)*.7)),z=9;if(!dentro(q))continue;g.beginPath();g.arc(q[0],q[1],z,0,7);g.fillStyle='#101a2b';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#fff';g.fillRect(q[0]-z*.38,q[1]-z*.38,z*.76,z*.76)}
   if(S.falta(c)&&c!=f?.c){const q=P(c.x+.5,c.y+.5,.6);if(!dentro(q))continue;const z=VW<500?7:10;g.beginPath();g.arc(q[0],q[1],z,0,7);g.fillStyle='#dc3238';g.fill();txt(g,q,'!',z*1.5,'#ffffff')}}}
-async function carga3(){try{const plazo=new Promise((_,n)=>setTimeout(()=>n(Error('tiempo')),20000)),T=await Promise.race([import(TRES),plazo]);g3=crea3D(T,$('gl'),{still,colorDe,cintaDe,mezcla,luces:LUZ});if(VW)g3.talla(VW,VH);g3.porDefecto();if(iso)fit();if(!edit&&!$('msg').textContent&&iso)$('msg').textContent=TR('Arrastra para girar la vista. Con dos dedos o la rueda, la acercas')}
+async function carga3(){try{const plazo=new Promise((_,n)=>setTimeout(()=>n(Error('tiempo')),20000)),T=await Promise.race([import(TRES),plazo]);g3=crea3D(T,$('gl'),{still,colorDe,cintaDe,mezcla,luces:LUZ});if(VW)g3.talla(VW,VH);g3.porDefecto();if(iso)fit();}
  catch(e){console.warn('Vista 3D no disponible:',e);g3=false;$('msg').textContent=TR('No se ha podido cargar la vista 3D. Se muestra el dibujo sencillo')}
  modo();icons();if(sel?.k=='fuente')retrataTipos(sel);pideFotos()}
 // según la vista, muestra u oculta el lienzo 3D y los botones de girar o mover
@@ -3089,8 +3086,8 @@ function diag(){if(!S.lista.length)return TR('La planta está vacía.');if(!S.li
  const[c,u]=st[0];if(u>.88)return gen(c,TR`Cuello de botella: ${c.n}, ocupada el ${nf(u*100)} % del tiempo. Acelérala o pon otra en paralelo para producir más.`);
  const bl=st.find(([c])=>c.T.bloqueo/e>.3);if(bl)return gen(bl[0],TR`${bl[0].n} pasa el ${nf(bl[0].T.bloqueo/e*100)} % del tiempo bloqueada: lo que tiene detrás no evacúa a tiempo.`);
  return TR`La línea va holgada: la más cargada es ${c.n}, al ${nf(u*100)} %. El ritmo lo marca la entrada de piezas.`}
-let avisoV=false;const AVISOV=TR('Una viga entera solo avanza en línea recta y solo cabe en las dos sierras. Ponle una sierra circular antes de una curva o de otra estación. Para que salga entera, pon varias salidas seguidas y en línea: una por cada metro de viga.');
-function stats(){{const a=S.vigas.some(v=>v.no>.5);if(a!=avisoV){avisoV=a;const m=$('msg');if(a)m.textContent=AVISOV;else if(m.textContent==AVISOV)m.textContent=''}}verFicha();const r=S.res();$('kpi').innerHTML=[[nf(r.ph),TR('piezas buenas por hora')],[nf(r.wip,1),TR('piezas en curso, de media')],[dur(r.lead),TR('de entrada a salida')],[nf(r.rech,1)+' %',TR('rechazadas')]].map(([a,b])=>`<div><b class="n">${a}</b><span>${b}</span></div>`).join('');
+const AVISOV=TR('Una viga entera solo avanza en línea recta y solo cabe en las dos sierras. Ponle una sierra circular antes de una curva o de otra estación. Para que salga entera, pon varias salidas seguidas y en línea: una por cada metro de viga.');
+function stats(){verFicha();const r=S.res();$('kpi').innerHTML=[[nf(r.ph),TR('piezas buenas por hora')],[nf(r.wip,1),TR('piezas en curso, de media')],[dur(r.lead),TR('de entrada a salida')],[nf(r.rech,1)+' %',TR('rechazadas')]].map(([a,b])=>`<div><b class="n">${a}</b><span>${b}</span></div>`).join('');
  $('since').textContent=TR`Medido durante ${dur(r.e)} de simulación. Al cambiar algo, la medición empieza de cero.`;$('diag').textContent=diag();
  liveProg();
  $('sts').innerHTML=S.lista.filter(c=>K[c.k].st).sort((a,b)=>a.x-b.x||a.y-b.y).map(c=>{const e=Math.max(.1,r.e),v=EST.map(([k,n,col])=>[c.T[k]/e*100,n,col]).filter(a=>a[0]>=.5);
@@ -3382,7 +3379,7 @@ else if(/^new$/i.test(ej)){let hay=false;try{const s=JSON.parse(localStorage.get
  try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+location.hash)}catch(e){}start({lay:[]});verUndo();$('msg').textContent=TR('Parrilla vacía.')+(hay?TR(' Para recuperar lo que tenías, pulsa «Deshacer» antes de refrescar.'):'')}
 else if(ej)(async()=>{let d;const no=m=>{start();$('msg').textContent=m};if(!/^[\w\-. áéíóúñüÁÉÍÓÚÑÜ]+$/.test(ej)||ej.includes('..'))return no(TR('Ese nombre de ejercicio no es válido'));
  try{const q=await fetch('ejercicios/'+encodeURIComponent(ej)+'.json',{cache:'no-store'});if(!q.ok)return no(TR('No se ha encontrado el ejercicio «')+ej+'»');d=await q.json();if(Array.isArray(d))d={lay:d};leer(d)}catch(e){return no(d?TR('El fichero «')+ej+TR('» no es una planta del simulador'):TR('No se ha podido leer el ejercicio «')+ej+'»')}
- start(d);$('msg').textContent=TR('Ejercicio «')+ej+TR('» cargado');if(u.get('r'))try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+encodeURIComponent(ej)+location.hash)}catch(e){}})();
+ start(d);if(u.get('r'))try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+encodeURIComponent(ej)+location.hash)}catch(e){}})();
 else hot?.ready?hot.ready(start):start(hot?.data);
 document.fonts?.ready.then(icons);
 setAvanzado(false);
