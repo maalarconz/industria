@@ -1038,8 +1038,9 @@ function sitioPov(S,c,O,W,H){const d=c.d||0,D=[[1,0],[0,1],[-1,0],[0,-1]][d],F=[
  for(let r=1;r<30;r+=.25)for(let i=0;i<24;i++){const a=i/12*Math.PI,x=X+Math.cos(a)*r,z=Z+Math.sin(a)*r;if(vale(x,z))return mira(x,z)}return mira(-1,-1)}
 // equipos que se visitan, en el orden en que los recorre una pieza
 function visitaPov(S){const o=[],v=new Set,C=[...S.lista.filter(c=>c.k=='fuente'),...S.lista.filter(c=>c.k!='fuente')];for(const s of C){const q=[s];while(q.length){const c=q.shift();if(!c||v.has(c))continue;v.add(c);if(!/^(cinta|desvio|cartel)$/.test(c.k))o.push(c);if(c.k!='salida'&&c.k!='cartel')for(const d of S.exits(c)){const n=S.next(c,d);if(n&&!v.has(n))q.push(n)}for(const r of S.lista)if(r.k=='robot'&&(r.p.de==c.x+','+c.y))q.push(r);if(c.k=='robot')q.push(S.cells.get(c.p.a))}}return o}
-function medidaCartel(S,c){const g=c.d%2,X=S?S.lista.filter(o=>o.k!='cartel').map(o=>o.x):[],k=Math.min(1.35,Math.max(1,X.length?(Math.max(...X)-Math.min(...X))/11:1)),lado=f=>[-1,1].some(d=>{const o=S?.at(c.x+(g?0:d),c.y+(g?d:0));return o&&o!=c&&f(o)});
- return{x:c.x+.5,z:c.y+.5,k,g,plano:lado(()=>1)?.96:2.9,y:lado(o=>!['cinta','desvio','cartel'].includes(o.k))?1.95:1.1,...midePanel(c.p.txt.trim(),2.9*k,k)}}
+// TCAR: tamaño del cartel y de su letra
+const TCAR=.75;function medidaCartel(S,c){const g=c.d%2,X=S?S.lista.filter(o=>o.k!='cartel').map(o=>o.x):[],k=Math.min(1.35,Math.max(1,X.length?(Math.max(...X)-Math.min(...X))/11:1)),lado=f=>[-1,1].some(d=>{const o=S?.at(c.x+(g?0:d),c.y+(g?d:0));return o&&o!=c&&f(o)});
+ return{x:c.x+.5,z:c.y+.5,k,g,plano:lado(()=>1)?.96:2.9*TCAR,y:lado(o=>!['cinta','desvio','cartel'].includes(o.k))?1.95:1.1,...midePanel(c.p.txt.trim(),2.9*k*TCAR,k*TCAR)}}
 // tamaño del panel y de la letra, en una línea o en dos; si no cabe, la letra encoge
 let lienzoT=null;function midePanel(txt,max,k){const g=(lienzoT=lienzoT||document.createElement('canvas').getContext('2d')),s=txt||CARTEL0;g.font='600 100px Barlow,sans-serif';const an=v=>g.measureText(v).width/100,ex=.34*k,o=[[s]],P=s.split(' ');for(let i=1;i<P.length;i++)o.push([P.slice(0,i).join(' '),P.slice(i).join(' ')]);let r=null;
  for(const L of o){const w=Math.max(...L.map(an)),f=Math.min(.4*k,(max-ex)/w);if(!r||f>r.f*1.08||L.length==r.L.length&&f>=r.f&&w*f+ex<r.w)r={L,f,w:w*f+ex}}
@@ -2149,9 +2150,9 @@ const finLonas=()=>lonas.forEach((l,i)=>{l.g.visible=i<nl});
 function cartel(S,c,x,z,alza){const m=medidaCartel(S,{...c,x,y:z}),{w,h,y,g:gi}=m,l=lona(),txt=c.p.txt.trim(),id=[txt,w,h,m.f,document.fonts?.check('600 20px Barlow')].join('|');if(S)c.sit=m;
  if(l.id!=id){l.id=id;const r=Math.min(300,1200/w),W=Math.round(w*r),A=Math.round(h*r);if(l.c.width!=W||l.c.height!=A){l.c.width=W;l.c.height=A;l.x.dispose()}const g=l.c.getContext('2d');g.setTransform(W/w,0,0,A/h,0,0);pintaPanel(g,txt,m);l.x.needsUpdate=true}
  const a=gi?PI/2:0;l.g.position.set(m.x,alza+y+h/2,m.z);l.g.rotation.y=a;l.g.scale.set(w,h,1);
- nv=0;pila[0].identity();en(m.x,alza,m.z,a,()=>{caja(w+.04,h+.04,.05,0,y+h/2,0,OSC);cil(.05,y,0,y/2,0,GRIS,'m');cil(.075,.1,0,.09,0,OSC);cil(.27,.045,0,.024,0,OSC);cil(.2,.02,0,.055,0,AMA);caja(.24,.07,.075,0,y-.03,0,OSC)})}
+ nv=0;pila[0].identity();en(m.x,alza,m.z,a,()=>{caja(w+.04,h+.04,.05,0,y+h/2,0,OSC);cil(.05,y,0,y/2,0,GRIS,'m');cil(.075,.1,0,.09,0,OSC);cil(.23,.045,0,.024,0,OSC);cil(.17,.02,0,.055,0,AMA);caja(.24,.07,.075,0,y-.03,0,OSC)})}
 // --- cámara: gira alrededor de un punto del suelo
-const AZ=-.6,EL=.62,cam={az:AZ,el:EL,x:6,y:4,base:14,zoom:1,libre:false};let VW=1,VH=1;
+const AZ=.78,EL=.62,cam={az:AZ,el:EL,x:6,y:4,base:14,zoom:1,libre:false};let VW=1,VH=1;
 function coloca(){const d=cam.base/cam.zoom,c=Math.cos(cam.el);ojo.fov=34;ojo.aspect=VW/VH;ojo.near=Math.max(.05,d*.03);ojo.far=d*3+80;ojo.position.set(cam.x+Math.sin(cam.az)*c*d,.3+Math.sin(cam.el)*d,cam.y+Math.cos(cam.az)*c*d);ojo.lookAt(cam.x,.3,cam.y);ojo.updateProjectionMatrix();ojo.updateMatrixWorld()}
 const proyecta=(x,y,h=0)=>{v1.set(x,h,y).project(ojo);return[(v1.x+1)/2*VW,(1-v1.y)/2*VH,v1.z]};
 const rayo=(px,py)=>{v1.set(px/VW*2-1,1-py/VH*2,.5).unproject(ojo).sub(ojo.position).normalize();return[ojo.position,v1]};
@@ -2216,7 +2217,7 @@ function mide(t){const d=t-previo;previo=t;if(d<=0||d>400)return;if(++cuenta<=0)
 let aw=0,ah=0,ar=0;
 function talla(w,h){VW=w;VH=h;const r=Math.min(devicePixelRatio||1,PR[nivel]);if(aw!=w||ah!=h||ar!=r){aw=w;ah=h;ar=r;R.setPixelRatio(r);R.setSize(w,h,false)}}
 return{cam,rayo,encuadra,acerca,gira,mueve,proyecta,pisa,toca,talla,coloca,altura,mide,
- porDefecto(){const a=VW<VH*1.15;cam.az=a?-.72:AZ;cam.el=a?.8:EL},
+ porDefecto(){const a=VW<VH*1.15;cam.az=AZ;cam.el=a?.8:EL},
  pinta(o){LX=o.W;LY=o.H;const pv=o.pov,az0=cam.az;if(pv){ponNave(o.W,o.H);cam.az=pv.a+PI}else if(nave.visible||sol.shadow.camera.right==6.5){nave.visible=false;tam=''}suelo(o.W,o.H,o.edit,o.oscuro);planta.visible=true;nl=0;abre();nb=0;VU=pv?.vu||null;for(const b of brillos)b.visible=false;const t=o.S.t-(1-(o.S.u??1))*DT;
   for(const c of o.S.lista)if(c!=o.lleva?.c){equipo(o.S,c,t);if(c.k=='cinta'||c.k=='desvio')piezasEnCinta(o.S,c)}
   for(const q of o.S.suelo||[]){nv=0;pila[0].identity();en(q.x,0,q.z,-q.g*PI/2,()=>pieza(q.it,0,0,0))}
@@ -2491,8 +2492,8 @@ const carteles=()=>S.lista.filter(c=>c.k=='cartel').map(c=>medidaCartel(S,c));
 // si un punto del lienzo cae en el panel de un cartel, según el último dibujo
 const enCartel=(o,x,y)=>{const P=o.pol;if(!P)return false;let a=0,b=0;P.forEach((p,i)=>{const n=P[(i+1)%4],c=(n[0]-p[0])*(y-p[1])-(n[1]-p[1])*(x-p[0]);if(c>0)a++;else b++});return!a||!b};
 // cartel en el dibujo sencillo: de pie en su casilla o, en planta, tumbado sobre ella
-function cartel2(g,v,c){const p=medidaCartel(S,c),txt=c.p.txt.trim(),{x,z,y,g:gi}=p,m=v.iso?p:midePanel(txt,p.plano,1),{w,h}=m,P=(a,b)=>v.iso?pr(v,x+(gi?0:a),z-(gi?a:0),y+h/2-b):pr(v,x+(gi?b:a),z+(gi?-a:b));
- if(v.iso){cilindro(g,v,x,z,0,.05,.27,.27,'#4b5563');cilindro(g,v,x,z,.05,y,.045,.045,'#a7b0ba')}
+function cartel2(g,v,c){const p=medidaCartel(S,c),txt=c.p.txt.trim(),{x,z,y,g:gi}=p,m=v.iso?p:midePanel(txt,p.plano,TCAR),{w,h}=m,P=(a,b)=>v.iso?pr(v,x+(gi?0:a),z-(gi?a:0),y+h/2-b):pr(v,x+(gi?b:a),z+(gi?-a:b));
+ if(v.iso){cilindro(g,v,x,z,0,.05,.23,.23,'#4b5563');cilindro(g,v,x,z,.05,y,.045,.045,'#a7b0ba')}
  const o=P(-w/2,-h/2),a=P(1-w/2,-h/2),b=P(-w/2,1-h/2);g.save();g.transform(a[0]-o[0],a[1]-o[1],b[0]-o[0],b[1]-o[1],...o);pintaPanel(g,txt,m);g.restore();c.pol=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>P(a*w/2,b*h/2))}
 function setV(){V.iso=iso;const f=V.f||[0,0,W,H];let s;
  if(iso){s=Math.min((VW-20)/((f[2]-f[0])+(f[3]-f[1])),(VH-70)/(((f[2]-f[0])+(f[3]-f[1]))*.56));}
@@ -2502,7 +2503,7 @@ function setV(){V.iso=iso;const f=V.f||[0,0,W,H];let s;
 const centro=()=>[VW/2,VH/2+(en3()?0:14)];
 function limita(){const f=V.f||[0,0,W,H],w=f[2]-f[0],h=f[3]-f[1],s=V.s||1,mx=(iso?(w+h)/2:w/2)*s+VW/2-70,my=(iso?(w+h)*.28:h/2)*s+VH/2-70;pan=[Math.max(-mx,Math.min(mx,pan[0])),Math.max(-my,Math.min(my,pan[1]))]}
 function acerca(k,px,py){if(en3())return g3.acerca(k,px,py);const[cx,cy]=centro(),z=Math.min(7,Math.max(.4,zoom*k)),q=z/zoom,a=px-cx,b=py-cy;zoom=z;pan=[a-(a-pan[0])*q,b-(b-pan[1])*q];setV();limita();touch()}
-function fit(){const c=S.lista;V.f=c.length&&!edit?[Math.min(...c.map(a=>a.x)),Math.max(0,Math.min(...c.map(a=>a.y))-1),Math.max(...c.map(a=>a.x))+1,Math.min(H,Math.max(...c.map(a=>a.y))+2)]:[0,0,W,H];zoom=1;pan=[0,0];if(g3&&VW){g3.talla(VW,VH);g3.encuadra(V.f,carteles())}touch()}
+function fit(){V.f=[0,0,W,H];zoom=1;pan=[0,0];if(g3&&VW){g3.talla(VW,VH);g3.encuadra(V.f,carteles())}touch()}
 // guarda la vista actual y devuelve cómo recuperarla
 const guarda=()=>{const v=[zoom,pan,V.f],c=g3&&{...g3.cam};return()=>{[zoom,pan,V.f]=v;if(c){Object.assign(g3.cam,c);g3.coloca()}touch()}};
 const touch=()=>{cv.style.touchAction=!en3()&&tool=='sel'&&zoom==1&&!edit?'pan-y':'none';cv.classList.toggle('mano',tool=='sel')};
@@ -2541,7 +2542,7 @@ function dibuja3(g){if(!g3){txt(g,[VW/2,VH/2],TR('Cargando la vista 3D…'),16);
  // letras y números en los dos bordes más próximos a la cámara
  const by=Math.cos(g3.cam.az)>=0?H+.38:-.38,bx=Math.sin(g3.cam.az)>=0?W+.38:-.38;g.globalAlpha=.85;for(let i=0;i<W;i+=paso){const q=P(i+.5,by);if(dentro(q))txt(g,q,COL[i],12)}for(let i=0;i<H;i+=paso2){const q=P(bx,i+.5);if(dentro(q))txt(g,q,i+1,12)}g.globalAlpha=1;
  // rótulos: los más cercanos mandan y los que chocan suben o se omiten
- const fs=VW<500?12:14,R=[];g.font=`600 ${fs}px Barlow,sans-serif`;for(const c of S.lista){if(f?.c==c)continue;const n=c.k=='pulmon'?c.it.length+'/'+c.p.cap:c.k=='salida'?c.n+' '+c.cnt:K[c.k].st||c.k=='fuente'?c.n:'';if(!n)continue;const q=P(c.x+.5,c.y+.5,c.k=='corte'&&c.sa?Math.max(1.42,.72+c.sa[0]+Math.max(.22,c.sa[0]+.09)):ROT[c.k]||g3.altura(c)+.2);if(dentro(q)&&!cs.some(o=>enCartel(o,...q)))R.push({n,q,w:g.measureText(n).width+8,z:c==sel?-1:q[2]})}
+ const fs=VW<500?12:14,R=[];g.font=`600 ${fs}px Barlow,sans-serif`;for(const c of S.lista){if(f?.c==c)continue;const n=c.k=='pulmon'?c.it.length+'/'+c.p.cap:c.k=='salida'?c.n+' '+c.cnt:K[c.k].st||c.k=='fuente'?c.n:'';if(!n)continue;const q=P(c.x+.5,c.y+.5,c.k=='corte'&&c.sa?Math.max(1.42,.72+c.sa[0]+Math.max(.22,c.sa[0]+.09)):ROT[c.k]||g3.altura(c)+.2);if(!dentro(q)||cs.some(o=>enCartel(o,...q)))continue;const w=g.measureText(n).width+8,pisa=()=>cs.some(o=>[-.5,-.25,0,.25,.5].some(a=>[-.5,.5].some(b=>enCartel(o,q[0]+a*w,q[1]+b*fs))));let k=0;while(pisa()&&k++<5)q[1]-=fs*.4;if(k<6)R.push({n,q,w,z:c==sel?-1:q[2]})}
  R.sort((a,b)=>a.z-b.z);const hechos=[];for(const o of R){let k=0,p;while(k++<5&&(p=hechos.find(p=>Math.abs(p.q[0]-o.q[0])<(p.w+o.w)/2&&Math.abs(p.q[1]-o.q[1])<fs*1.2)))o.q[1]=p.q[1]-fs*1.25;if(k<=5){hechos.push(o);txt(g,o.q,o.n,fs)}}
  for(const[c,t]of pq){const q=P(c.x+.5,c.y+.5,.75);if(dentro(q))txt(g,q,t,fs+1)}
  for(const c of S.lista){if(c.off){const q=P(c.x+.5,c.y+.5,Math.min(1,g3.altura(c)*.7)),z=9;if(!dentro(q))continue;g.beginPath();g.arc(q[0],q[1],z,0,7);g.fillStyle='#101a2b';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#fff';g.fillRect(q[0]-z*.38,q[1]-z*.38,z*.76,z*.76)}
