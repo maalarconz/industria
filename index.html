@@ -1586,11 +1586,11 @@ function mkSim(layout,seed=7,prog=[],on=true){
   const T=c.busy?c.tv:tramoDe(v,c);c.s='trabajo';if(c.busy){c.rem-=DT;falla(c);if(c.rem>0)return}else if(v.s<k+T-1e-6)return;else if(T<v.L-1e-9){c.busy=true;c.tv=T;c.rem=c.tot=tri(c.p.t,c.p.vari);return}
   const o=tramoV(v.it,T),x=T/2+(c.busy?SEPC:0);anota({...c,vg:null,vt:T,pk:0,p:{...c.p,...UNCORTE},it:[v.st]},[o]);c.busy=false;v.L-=T;v.s=v.q=k;if(v.L<1e-6){S.vigas=S.vigas.filter(q=>q!=v);c.vg=null}
   const Z=v.zs.reduce((a,z)=>z.j<k?unionV(a,z.Z):a,v.Z),l=(Z.length?abreSf(listones(o,Z),1):[[o,0]]).map(([q])=>({...q,id:S.id++,vx:x,vq:x}));c.dv=true;c.out=l.shift();c.cola.push(...l)}
- // rectángulos que ocupa la viga vista desde arriba: [x0, x1, z0, z1] en la dirección de avance, entre a y b
+ // rectángulos que ocupa la viga vista desde arriba: [x0, x1, z0, z1, u, w] en la dirección de avance, entre a y b. u y w: por detrás o por delante sigue unido a otra parte sin separar
  S.rectV=(v,a=-9,b=99)=>{const s=v.q+(v.s-v.q)*(S.u??1),t=s-v.L<BOCAV?BOCAV:s-v.L,W=mitad(v.it)[1],l=[];let P=[[t,s,v.Z,0]];
-  for(const z of v.zs)P=P.flatMap(([x,y,Z,h])=>x>=z.j?[[x,y,unionV(Z,z.Z),h]]:y<=z.j?[[x,y,Z,h]]:[[x,z.j,Z,h],[z.j,y,unionV(Z,z.Z),h]]);
-  const k=Math.round(s-v.L/2)>=0&&S.lista.find(c=>c.vg==v&&c.k=='corte'&&c.busy);if(k){const j=(k.x-v.x)*DX[v.d]+(k.y-v.y)*DY[v.d],u=(S.avance(k)-.04)/.86;if(u>.6)P=P.flatMap(([x,y,Z,h])=>x<j&&y>j?[[x,j-KERF/2,Z,h],[j+KERF/2,y,Z,SEPC*rampa((u-.62)/.1)]]:x>=j?[[x,y,Z,SEPC*rampa((u-.62)/.1)]]:[[x,y,Z,h]])}
-  for(const[x,y,Z,h]of P){const B=[-W,...Z,W],x0=Math.max(a,x+h),x1=Math.min(b,y+h);if(x1>x0+1e-4)for(let i=1;i<B.length;i++)l.push([x0,x1,B[i-1]+(i>1?KERF/2:0),B[i]-(i<B.length-1?KERF/2:0)])}return l};
+  for(const z of v.zs)P=P.flatMap(([x,y,Z,h,o,p])=>x>=z.j?[[x,y,unionV(Z,z.Z),h,o,p]]:y<=z.j?[[x,y,Z,h,o,p]]:[[x,z.j,Z,h,o,1],[z.j,y,unionV(Z,z.Z),h,1,p]]);
+  const k=Math.round(s-v.L/2)>=0&&S.lista.find(c=>c.vg==v&&c.k=='corte'&&c.busy);if(k){const j=(k.x-v.x)*DX[v.d]+(k.y-v.y)*DY[v.d],u=(S.avance(k)-.04)/.86;if(u>.6)P=P.flatMap(([x,y,Z,h,o,p])=>x<j&&y>j?[[x,j-KERF/2,Z,h,o,0],[j+KERF/2,y,Z,SEPC*rampa((u-.62)/.1),0,p]]:x>=j?[[x,y,Z,SEPC*rampa((u-.62)/.1),o,p]]:[[x,y,Z,h,o,p]])}
+  for(const[x,y,Z,h,o,p]of P){const B=[-W,...Z,W],x0=Math.max(a,x+h),x1=Math.min(b,y+h);if(x1>x0+1e-4)for(let i=1;i<B.length;i++)l.push([x0,x1,B[i-1]+(i>1?KERF/2:0),B[i]-(i<B.length-1?KERF/2:0),o&&x0==x+h?1:0,p&&x1==y+h?1:0])}return l};
  function push(c,d,it){
   if(!S.valid(c,d))return false;const n=S.next(c,d);if(!accept(n,it)||belt(n)&&!cabeV(n,d,it))return false;
   return entra(n,d,it,0,desde(c,d,it))}
@@ -1930,7 +1930,9 @@ function brocaG(n,parte,av){const S=[],D=RAD,suma=(a,b,k,f)=>{for(let i=0;i<=k;i
  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
 // colores de la broca: labios, ranuras, punta y faja del filo
 const BROCOL=['#66707d','#3a424d','#eef1f5','#ffffff'];
-const FORMA={plano:()=>new T.CircleGeometry(1,36).rotateX(-Math.PI/2),avcono:()=>new T.CylinderGeometry(1,1/AVE,1,24),avtor:()=>new T.CylinderGeometry(1,.35,1,24),caja:()=>bisel(1,1,1,.055),cil:()=>new T.CylinderGeometry(1,1,1,22),cono:()=>new T.CylinderGeometry(.25,1,1,24,1,true),punta:()=>new T.CylinderGeometry(1,.35,1,18),esf:()=>new T.SphereGeometry(1,16,12),flecha:flechaG,disco:discoG,helice,
+// caja de cantos vivos, sin la tapa de atrás (a) o la de delante (b)
+const recta=(a,b)=>{const g=new T.BoxGeometry(1,1,1),l=[...g.index.array];g.clearGroups();g.setIndex([...(b?[]:l.slice(0,6)),...(a?[]:l.slice(6,12)),...l.slice(12)]);return g};
+const FORMA={recta:()=>recta(),rectaa:()=>recta(1),rectab:()=>recta(0,1),rectaab:()=>recta(1,1),plano:()=>new T.CircleGeometry(1,36).rotateX(-Math.PI/2),avcono:()=>new T.CylinderGeometry(1,1/AVE,1,24),avtor:()=>new T.CylinderGeometry(1,.35,1,24),caja:()=>bisel(1,1,1,.055),cil:()=>new T.CylinderGeometry(1,1,1,22),cono:()=>new T.CylinderGeometry(.25,1,1,24,1,true),punta:()=>new T.CylinderGeometry(1,.35,1,18),esf:()=>new T.SphereGeometry(1,16,12),flecha:flechaG,disco:discoG,helice,
  guarda:()=>new T.CylinderGeometry(1,1,1,28,1,false,Math.PI/2,Math.PI).rotateZ(Math.PI/2),haz:()=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute([0,1,0,0,0,-.5,0,0,.5],3));g.computeVertexNormals();return g}};
 
 // agujero: un disco a ras de la cara que deja ver el cilindro hundido de debajo. En cada punto se sigue la mirada hasta la pared o el fondo;
@@ -2281,7 +2283,9 @@ return{cam,rayo,encuadra,acerca,gira,mueve,proyecta,pisa,toca,talla,coloca,altur
  porDefecto(){const a=VW<VH*1.15;cam.az=AZ;cam.el=a?.8:EL},
  pinta(o){LX=o.W;LY=o.H;const pv=o.pov,az0=cam.az;if(pv){ponNave(o.W,o.H);cam.az=pv.a+PI}else if(nave.visible||sol.shadow.camera.right==6.5){nave.visible=false;tam=''}suelo(o.W,o.H,o.edit,o.oscuro);planta.visible=true;nl=0;abre();nb=0;VU=pv?.vu||null;for(const b of brillos)b.visible=false;const t=o.S.t-(1-(o.S.u??1))*DT;
   for(const c of o.S.lista)if(c!=o.lleva?.c){equipo(o.S,c,t);if(c.k=='cinta'||c.k=='desvio')piezasEnCinta(o.S,c)}
-  for(const v of o.S.vigas||[]){nv=0;pila[0].identity();const h=altoDe(v.it),c=colorDe(v.it);en(v.x+.5,0,v.y+.5,-v.d*PI/2,()=>{for(const[a,b,z0,z1]of o.S.rectV(v))caja(b-a,h,z1-z0,(a+b)/2,H+h/2,(z0+z1)/2,c)})}
+  for(const v of o.S.vigas||[]){nv=0;pila[0].identity();const h=altoDe(v.it),c=colorDe(v.it);en(v.x+.5,0,v.y+.5,-v.d*PI/2,()=>{const W=-mitad(v.it)[1]+1e-4;
+   // las partes que siguen unidas van sin tapa en la unión, para que la madera se vea de una pieza; el fondo de cada ranura se pone aparte
+   for(const[a,b,z0,z1,u,w]of o.S.rectV(v)){forma('recta'+(u?'a':'')+(w?'b':''),b-a,h,z1-z0,(a+b)/2,H+h/2,(z0+z1)/2,c);if(u&&z0>W)forma('recta',.002,h-.002,KERF,a-.001,H+h/2-.001,z0-KERF/2,c)}})}
   for(const q of o.S.suelo||[]){nv=0;pila[0].identity();en(q.x,0,q.z,-q.g*PI/2,()=>pieza(q.it,0,0,0))}
   if(o.lleva){const{c,x,y,ok}=o.lleva;equipo(null,{...c,it:[],out:null,busy:false,ph:0,p:{...c.p,de:'',a:''}},t,x,y,.12);recuadro(c.x,c.y,'#ffffff');recuadro(x,y,ok?'#35d07f':'#ff4a50')}
   for(const m of o.marcos)recuadro(...m);nv=0;pila[0].identity();for(const[x,y]of o.libres)caja(.86,.01,.86,x+.5,.01,y+.5,'#35d07f','h');
