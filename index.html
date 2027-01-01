@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulador de procesos industriales</title>
-<meta name="claude:search" content="Simulador de procesos industriales en español: una planta en 3D que se puede girar, sobre suelo azul, donde se colocan entradas, cintas, cortadora láser, prensa, buffers, montaje, inspección, desviadores y brazos robot que pasan piezas de una cinta a otra. La persona ajusta tiempos y averías, pone en marcha la línea y ve piezas por hora, cuello de botella y comparación de turnos de 8 horas. Incluye tipos de pieza con distintas formas, taladros con los agujeros que se elijan, reglas de control con sensores y esquema de contactos tipo PLC. Simulador de fábrica, línea de producción, eventos discretos, factory simulator.">
+<title>Procesos de fabricación</title>
+<meta name="claude:search" content="Procesos de fabricación: simulador de procesos industriales en español, con una planta en 3D que se puede girar, sobre suelo azul, donde se colocan entradas, cintas, cortadora láser, prensa, buffers, montaje, inspección, desviadores y brazos robot que pasan piezas de una cinta a otra. La persona ajusta tiempos y averías, pone en marcha la línea y ve piezas por hora, cuello de botella y comparación de turnos de 8 horas. Incluye tipos de pieza con distintas formas, taladros con los agujeros que se elijan, reglas de control con sensores y esquema de contactos tipo PLC. Simulador de fábrica, línea de producción, eventos discretos, factory simulator.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--floor:light-dark(#1b4fa0,#102c5e);--bg:light-dark(#fff,#0d1626);--ink:light-dark(#101a2b,#eef3fb);--soft:light-dark(#526079,#a5b4cc);--line:light-dark(#d5dbe6,#2a3a55);--field:light-dark(#f2f4f8,#18253b);--act:light-dark(#1b4fa0,#8db8ff);--y:#ffd21f;--ok:#25a862;--wait:light-dark(#b9c2d0,#55657f);--blk:#ff8a1f;--bad:#dc3238;--stop:light-dark(#3d4a63,#8c9bb5)}
@@ -20,8 +20,10 @@ button:disabled{opacity:.45}
 </style></head><body>
 <style>
 .top{background:var(--floor);color:#fff;padding-top:16px}
-.top :is(button,select):not(:where(.prg *)){background:#ffffff1f;border-color:#ffffff4d;color:#fff}.top option:not(:where(.prg *)){color:#101a2b;background:#fff}
+.top :is(button,select):not(:where(.prg *,.lado *)){background:#ffffff1f;border-color:#ffffff4d;color:#fff}.top option:not(:where(.prg *,.lado *)){color:#101a2b;background:#fff}
 .hd{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+#usuario{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#usuario[hidden]{display:none}
+.ent{border:0;border-radius:10px;padding:20px 22px;width:min(92vw,380px);background:var(--bg);color:var(--ink)}.ent::backdrop{background:#0009}.ent p{margin:10px 0 0}#entg{min-height:44px;margin-top:16px}
 .hd h1{font-size:clamp(28px,5vw,40px)}
 .taller{display:flex;align-items:stretch;margin-block:10px 12px;--alto:clamp(320px,52vh,460px)}
 .view{position:relative;flex:1;height:var(--alto)}
@@ -53,8 +55,8 @@ body:not(.avanzado) .solo-avz{display:none!important}
 .top .seg [aria-pressed=true]{background:#fff;color:#1b4fa0;font-weight:600}
 </style>
 <div class="top" id="top">
- <div class="w hd"><h1>Simulador de procesos</h1>
-  <select id="preset" aria-label="Cargar un ejemplo"><option value="">Cargar ejemplo…</option><option value="tod">Todas las estaciones de trabajo</option><option value="pro">Mecanizado con programa de control</option><option value="mec">Mecanizado con cuello de botella</option><option value="tor">Torneado: piezas a partir de un dibujo</option><option value="ato">Taladro y atornilladora</option><option value="pre">Prensa: embutir y troquelar</option><option value="las">Cortadora láser: figuras y forma libre</option><option value="uni">Cómo funciona el montaje</option><option value="mon">Montaje, soldadura y control</option><option value="cla">Clasificación por tipo</option><option value="frm">Piezas de varias formas, taladros y fresado</option><option value="man">Manipulador: trabajar varias caras</option><option value="gir">Manipulador: cada pieza en una posición</option><option value="niv">Montaje por niveles</option><option value="rob">Robot entre dos cintas</option><option value="par">Dos prensas en paralelo</option><option value="nul">Planta vacía</option></select></div>
+ <div class="w hd"><h1>Procesos de fabricación</h1>
+  <select id="preset" aria-label="Cargar un ejemplo"><option value="">Cargar ejemplo…</option><option value="tod">Todas las estaciones de trabajo</option><option value="pro">Mecanizado con programa de control</option><option value="mec">Mecanizado con cuello de botella</option><option value="tor">Torneado: piezas a partir de un dibujo</option><option value="ato">Taladro y atornilladora</option><option value="pre">Prensa: embutir y troquelar</option><option value="las">Cortadora láser: figuras y forma libre</option><option value="uni">Cómo funciona el montaje</option><option value="mon">Montaje, soldadura y control</option><option value="cla">Clasificación por tipo</option><option value="frm">Piezas de varias formas, taladros y fresado</option><option value="man">Manipulador: trabajar varias caras</option><option value="gir">Manipulador: cada pieza en una posición</option><option value="niv">Montaje por niveles</option><option value="rob">Robot entre dos cintas</option><option value="par">Dos prensas en paralelo</option><option value="nul">Planta vacía</option></select><button type="button" id="usuario" hidden>Entrar</button></div>
  <div class="taller">
  <div class="pal" id="pal" role="group" aria-label="Equipos"></div>
  <div class="view"><canvas id="gl" aria-hidden="true"></canvas><canvas id="cv" aria-label="Plano de la planta. Toca una casilla para seleccionar o colocar un equipo."></canvas><p id="msg" aria-live="polite"></p><p id="avz" role="status" hidden>Modo avanzado <button type="button" id="saliravz">Salir</button></p>
@@ -64,6 +66,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
   <div class="bt"><button class="pri" id="nueva">Añadir regla</button><button id="sw" aria-pressed="false">Interruptor: apagado</button><button id="pon">Apagar programa</button></div>
   <div id="reglas"></div>
   <p class="note">Las reglas leen los sensores y deciden qué equipos se arrancan o se paran, como en un autómata (PLC). Lo verde es lo que se cumple ahora. Un equipo sin reglas está siempre en marcha.</p></section>
+ <aside class="lado" id="lado" aria-label="Ajustes y resultados"></aside>
  </div>
  <div class="w">
   <div class="tam" role="group" aria-label="Tamaño de la cuadrícula"><div>Columnas <button id="menosW" aria-label="Quitar una columna">−</button><output id="nW">12</output><button id="masW" aria-label="Añadir una columna">+</button></div><div>Filas <button id="menosH" aria-label="Quitar una fila">−</button><output id="nH">8</output><button id="masH" aria-label="Añadir una fila">+</button></div><label class="casilla solo-avz"><input type="checkbox" id="bloqtam">Bloqueo de la parrilla</label><p id="tamfijo" hidden>La parrilla está bloqueada</p></div>
@@ -91,7 +94,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
 .bar{display:flex;height:16px;background:var(--field);border-radius:3px;overflow:hidden}
 #diag{background:var(--y);color:#101a2b;padding:12px 14px;border-radius:6px;margin:14px 0 0;font-weight:500}
 </style>
-<div class="w main">
+<div class="w main" id="main">
  <section id="insp" aria-label="Ajustes del equipo"></section>
  <section><h2>Qué está pasando en la línea</h2>
   <div class="kpi" id="kpi"></div><p class="note" id="since"></p><p id="diag"></p><div id="sts"></div></section>
@@ -100,6 +103,13 @@ body:not(.avanzado) .solo-avz{display:none!important}
 .prg{display:none;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 20px;scrollbar-width:thin}
 .conprog .prg{display:block}.ph{display:flex;align-items:center;justify-content:space-between}.ph button{width:44px;padding:0;font-size:24px}.prg .bt{margin-top:10px}.prg .bt button{padding:0 11px;font-size:15px}#reglas{margin-top:14px}
 @media(min-width:860px){.prg{flex:none;width:clamp(330px,31vw,420px);height:var(--alto);border-radius:8px 0 0 8px}}
+/* en pantalla grande, los ajustes y los resultados van en un panel a la derecha de la planta; en el móvil siguen debajo */
+.lado{display:none}
+@media(min-width:1000px){.lado{display:block;flex:none;width:clamp(340px,29vw,440px);height:var(--alto);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--bg);color:var(--ink);border-radius:8px 0 0 8px;margin-left:10px}.lado .main{display:block;max-width:none;margin:0;padding:18px 20px 24px}.lado .main>section+section{border-top:1px solid var(--line);margin-top:28px;padding-top:24px}.lado .kpi{grid-template-columns:1fr 1fr}
+ .taller{--alto:clamp(440px,calc(100vh - 176px),1200px)}.ed .taller{--alto:clamp(440px,calc(100vh - 234px),1200px)}.cmp{border-top:0}.top>.w{max-width:none;padding-inline:20px}.hd #preset{margin-left:auto}}
+@media(min-width:1000px) and (max-width:1299px){.pal{width:104px;grid-template-columns:1fr}}
+@media(min-width:1000px) and (max-width:1499px){.conprog .lado{display:none}}
+@media(max-width:999px){.hd:has(#usuario:not([hidden])) #preset{flex:1 1 0;min-width:180px}#usuario{max-width:42vw}}
 @media(max-width:600px){.ed .zoom .seg{width:100%;justify-content:flex-end}.tam{gap:8px 14px}.tam>div{gap:4px}.tam button{width:42px}}
 @media(max-width:859px){.prg{position:fixed;inset:0 0 0 auto;width:min(90vw,420px);z-index:9;box-shadow:-6px 0 30px #0009}}
 .rg{border-top:1px solid var(--line);padding:16px 0}.rg>p{margin:0;font-weight:500;font-size:16px;line-height:1.4}
@@ -118,6 +128,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
 .r .bar{height:22px;margin:4px 0}.r i{background:var(--act)}
 .pri{background:var(--act);color:var(--bg);border-color:var(--act);font-weight:600}
 </style>
+<dialog class="ent" id="ent" aria-labelledby="entt"><h2 id="entt">Entrar</h2><p id="entp"></p><div id="entg"></div><p class="note" id="entm" role="status"></p><div class="bt"><button type="button" id="entx">Cerrar</button><button type="button" id="ents">Salir</button></div></dialog>
 <div class="cmp"><div class="w"><div class="solo-avz"><h2>Comparar cambios en un turno de 8 horas</h2>
  <p class="note">Simula al instante el turno con la planta actual, tras 30 minutos de arranque que no cuentan. Cambia algo, vuelve a simular y compara.</p>
  <div class="bt"><button class="pri" id="turno">Simular 8 horas</button><button id="limpiar">Borrar pruebas</button></div>
@@ -1819,8 +1830,8 @@ cv.onpointerup=e=>{dedos.delete(e.pointerId);if(pinza){if(!dedos.size)pinza=null
  const c=S.at(...p.h);
  if(elige&&sel?.k=='robot'){if(c&&puede(sel,c,elige)){mark();ponRobot(elige,c.x+','+c.y);setTool('sel');edited();insp()}else $('msg').textContent='Ahí no puede. Toca una de las casillas marcadas en amarillo';return}
  if(tool=='borrar'){const no=noMover(c);if(no)$('msg').textContent=no;else if(c){mark();S.del(...p.h);if(sel==c)sel=null;edited(c.k=='cartel');insp()}return}
- if(c||tool=='sel'){sel=c||null;insp();return}
- mark();sel=place(tool,...p.h,0);edited(sel?.k=='cartel');insp();if(pideN&&sel?.k=='cartel'){pideN=false;$('p-txt')?.focus();diFich('Escribe tu nombre en el cartel y pulsa otra vez «Ficha pieza final»')}};
+ if(c||tool=='sel'){sel=c||null;sinProg();insp();return}
+ mark();sel=place(tool,...p.h,0);sinProg();edited(sel?.k=='cartel');insp();if(pideN&&sel?.k=='cartel'){pideN=false;$('p-txt')?.focus();diFich('Escribe tu nombre en el cartel y pulsa otra vez «Ficha pieza final»')}};
 cv.onpointercancel=e=>{dedos.delete(e.pointerId);if(!dedos.size)pinza=null;if(ptr?.ch){hist.push(ptr.snap);edited()}ptr=null};
 
 // --- panel de la entrada: tipos de pieza
@@ -2112,7 +2123,7 @@ function botonNiv(c,q){mark();const l=[...c.p.niv],i=+q.match(/\d*$/)[0];const n
 const ponRobot=(z,v)=>{const o=z=='de'?'a':'de';sel.p[z]=v;if(v&&sel.p[o]==v)sel.p[o]=''};
 const pales=c=>{const n=c.pz.length,l=n>=c.p.pale,q=(c.cnt-(l?0:n))/c.p.pale;return`${nf(c.cnt)} ${c.cnt==1?'pieza':'piezas'} en total: ${nf(q)} ${q==1?'palé completo':'palés completos'} y ${l?0:n} en el que se está llenando. Al llenarse un palé, la siguiente pieza empieza otro.`};
 const mision=c=>!c.p.de||!c.p.a?'Elige de dónde coge las piezas y dónde las deja. Llega hasta dos casillas de distancia.':`${{todas:'Coge todas las piezas',ok:'Coge las piezas buenas',mal:'Coge las piezas defectuosas'}[c.p.que]||'Coge las piezas de tipo '+c.p.que} de ${tag(c.p.de)} y las deja en ${tag(c.p.a)}${S.exits(S.cells.get(c.p.de)).some(d=>S.valid(S.cells.get(c.p.de),d))?'. Las que no coja siguen su camino.':'.'}`;
-function insp(){{const f=pendiente;pendiente=null;f?.()}const c=sel,el=$('insp'),fijo=bloq(c);el.classList.toggle('fijo',fijo);if(elige||mover)setTool('sel');
+function insp(){{const f=pendiente;pendiente=null;f?.()}verLado();const c=sel,el=$('insp'),fijo=bloq(c);el.classList.toggle('fijo',fijo);if(elige||mover)setTool('sel');
  if(!c){el.innerHTML=`<h2>${S.lista.length?'Toca un equipo para '+(edit?'editarlo':'ajustarlo'):edit?'Empieza por una entrada':'La planta está vacía'}</h2><p class="note">${edit?`Coloca los equipos con la barra de la izquierda y únelos arrastrando con «Cinta». La flecha de cada uno indica por dónde salen las piezas. Un círculo rojo con «!» avisa de que una salida no llega a ningún sitio. Para mover un equipo, elige «Seleccionar» y arrástralo a una casilla libre. Al arrastrar el fondo, la planta gira o se mueve según el botón que tengas marcado sobre ella; con dos dedos o con la rueda del ratón la acercas y la alejas.`:'Aquí puedes cambiar cómo trabaja cada equipo (tiempos, velocidades, averías) y programar su arranque o paro. Para añadir, mover, girar o eliminar equipos, pulsa «Editar planta».'}</p>`;return}
  const fmt=(d,v)=>nf(+v,d[3]<1?1:0)+(d[4]?' '+d[4]:'');
  el.innerHTML=`<h2>${esc(c.n)}</h2><p class="note">Casilla ${COL[c.x]}${c.y+1}</p>${fijo?'<p style="margin:8px 0 0;font-weight:500">Bloqueado: puedes ver sus ajustes, pero no cambiarlo, moverlo ni eliminarlo.</p>':''}${c.k=='robot'?`<p id="mision" style="margin:8px 0 0">${esc(mision(c))}</p>`:c.k=='salida'?`<p id="pales" style="margin:8px 0 0">${pales(c)}</p>`:''}${edit&&c.k!='cartel'?`<div class="f"><label for="p-n">Nombre</label><input type="text" id="p-n" maxlength="${MAXNOM}" value="${esc(c.n)}"></div>`:''}`+
@@ -2183,10 +2194,26 @@ function drawProg(){const f=document.activeElement?.id;$('reglas').innerHTML=S.p
 function liveProg(){if(sel?.k=='salida'&&$('pales'))$('pales').textContent=pales(sel);const b=$('sw');b.setAttribute('aria-pressed',S.sw);b.textContent='Interruptor: '+(S.sw?'encendido':'apagado');document.querySelectorAll('.kop').forEach((el,i)=>{if(S.prog[i]&&S.rt[i])el.innerHTML=kop(S.prog[i],S.rt[i])})}
 const defc=k=>{const m=MED[kind(k)][0];return{c:k,m,op:'>=',v:m=='piezas'?5:1,t:0}};
 const ancha=matchMedia('(min-width:860px)');
+// --- entrar con una cuenta de Google. Es opcional: hasta que no se pulsa el botón no se carga nada de Google. Del aviso de Google solo se
+// guarda el nombre, en este navegador. CLIENTE es el identificador (público) que da Google para la dirección de esta web; sin él, el botón no aparece
+const CLIENTE='',KU=KEY+'u',conGoogle=()=>!!CLIENTE&&/(^|\.)github\.io$|^localhost$/.test(location.hostname);
+let usuario='';try{usuario=(localStorage.getItem(KU)||'').slice(0,80)}catch(e){}
+const verUsuario=()=>{const b=$('usuario');b.hidden=!conGoogle();b.textContent=usuario||'Entrar';b.setAttribute('aria-label',usuario?`Has entrado como ${usuario}. Salir o cambiar de usuario`:'Entrar con una cuenta de Google')};
+function ponUsuario(n){usuario=n;try{n?localStorage.setItem(KU,n):localStorage.removeItem(KU)}catch(e){}verUsuario()}
+// el nombre va dentro de la respuesta de Google, en base64
+function nombreG(r){try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));return d.aud==CLIENTE?String(d.name||d.given_name||'').trim().slice(0,80):''}catch(e){return''}}
+let cargaGs=null;const cargaGoogle=()=>cargaGs||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>{google.accounts.id.initialize({client_id:CLIENTE,auto_select:false,callback:r=>{const n=nombreG(r);if(!n){$('entm').textContent='Google no ha dado ningún nombre. Prueba con otra cuenta.';return}ponUsuario(n);$('ent').close()}});ok()};s.onerror=()=>{cargaGs=null;s.remove();no()};document.head.append(s)});
+function dialogoUsuario(){$('entt').textContent=usuario||'Entrar';$('entp').textContent=usuario?'Has entrado con tu cuenta de Google. Si otra persona va a usar este dispositivo, pulsa «Salir».':'Entra con tu cuenta de Google. Solo se guarda tu nombre, en este navegador. Si no entras, todo funciona igual.';$('ents').hidden=!usuario;$('entg').hidden=!!usuario;$('entm').textContent='';const d=$('ent');if(!d.open)d.showModal();if(usuario)return;
+ $('entm').textContent='Cargando…';cargaGoogle().then(()=>{$('entm').textContent='';$('entg').replaceChildren();google.accounts.id.renderButton($('entg'),{type:'standard',size:'large',text:'signin_with',locale:'es',width:300})},()=>{$('entm').textContent='No se ha podido conectar con Google. Comprueba la conexión y vuelve a intentarlo.'})}
+$('usuario').onclick=dialogoUsuario;$('entx').onclick=()=>$('ent').close();$('ents').onclick=()=>{ponUsuario('');window.google?.accounts?.id.disableAutoSelect();$('ent').close()};verUsuario();
+// los ajustes y los resultados cambian de sitio según el ancho: a la derecha de la planta o debajo
+const grande=matchMedia('(min-width:1000px)'),ponLado=()=>{const m=$('main'),e=grande.matches;if((m.parentNode==$('lado'))!=e)e?$('lado').append(m):$('top').after(m)};grande.addEventListener('change',ponLado);ponLado();
+// al elegir otro equipo, el panel empieza por arriba; si el programa lo tapaba, se cierra
+let enLado=null;const verLado=()=>{if(sel!=enLado){enLado=sel;$('lado').scrollTop=0}},sinProg=()=>{if(sel&&grande.matches&&progAbierto()&&!$('lado').offsetParent){$('top').classList.remove('conprog');$('irprog').setAttribute('aria-pressed',false)}};
 function verProg(v,foco){$('top').classList.toggle('conprog',v);$('irprog').setAttribute('aria-pressed',v);if(ancha.matches)try{localStorage.setItem(KEY+'p',v?1:0)}catch(e){}if(foco)$(v?'cierra':'irprog').focus({preventScroll:true})}
 const progAbierto=()=>$('top').classList.contains('conprog');
 // programar solo está disponible en el modo avanzado; en pantalla ancha el panel se abre como se dejó la última vez
-function ajustaProg(){let g=1;try{g=localStorage.getItem(KEY+'p')!=='0'}catch(e){}const v=avanzado&&ancha.matches&&!!g;$('top').classList.toggle('conprog',v);$('irprog').setAttribute('aria-pressed',v)}
+function ajustaProg(){let g=1;try{const p=localStorage.getItem(KEY+'p');g=grande.matches?p==='1':p!=='0'}catch(e){}const v=avanzado&&ancha.matches&&!!g;$('top').classList.toggle('conprog',v);$('irprog').setAttribute('aria-pressed',v)}
 ancha.addEventListener('change',ajustaProg);
 $('cierra').onclick=()=>verProg(false,true);
 function nueva(eq){mark();verProg(true);const p=S.lista.find(c=>c.k=='pulmon')||S.lista.find(c=>c.k=='laser');eq=eq||(S.lista.find(c=>c.k=='fuente')||S.lista.find(c=>c.k!='salida'&&c.k!='cartel'));if(typeof eq!='string')eq=eq.x+','+eq.y;
@@ -2288,7 +2315,7 @@ async function fichaPdf(nombre,avisa){const F=[];let mas=0;for(const q of finale
   // estaciones
   let y=Y1+22;const tit=t=>P.texto(X0,y,t,12.5,{b:1});tit('Estaciones por las que ha pasado');if(!ru.length)P.texto(X0,y+7,'Esta pieza ya estaba en la salida antes de empezar a apuntar su recorrido.',9.5);y+=4;let col=0;
   for(const[j,p]of ru.entries()){if(!col&&y+52>286){cab(1);y=39;tit('Estaciones por las que ha pasado');y+=4}const x=X0+col*61.5,W=57,H=43,c=p.c;P.foto('e'+(nf0++),()=>fotoEst(c),x,y,W,H);if(c.k=='fuente'&&c.out)P.foto('o'+nf0,()=>fotoPi(c.out,300,234),x+W-20,y+H-15.6,20,15.6),P.rect(x+W-20,y+H-15.6,20,15.6);P.rect(x,y,W,H);P.rect(x,y,7,7,{f:'#1b4fa0'});P.texto(x+3.5,y+5,j+1,10,{b:1,al:'c',col:'#ffffff'});P.texto(x,y+H+4.5,p.n+(p.v>1?` (×${p.v})`:''),9.5,{b:1,w:W-10});P.texto(x+W,y+H+4.5,COL[p.x]+(p.y+1),8.5,{al:'d',col:'#4b5a72'});P.texto(x,y+H+8.6,hechoPor(c),8.5,{w:W,col:'#4b5a72'});if(++col>2){col=0;y+=57}if(j%3==2)await respira()}}
- const n=P.hojas();for(let i=0;i<n;i++){P.en(i);P.texto(X0,290,'IES S’Arenal · Simulador de procesos',8,{col:'#4b5a72'});P.texto(X0+AN,290,`Página ${i+1} de ${n}`,8,{al:'d',col:'#4b5a72'});if(mas&&i==n-1)P.texto(105,290,`Hay ${plural(mas,'pieza distinta','piezas distintas')} más`,8,{al:'c',col:'#4b5a72'})}
+ const n=P.hojas();for(let i=0;i<n;i++){P.en(i);P.texto(X0,290,'IES S’Arenal · Procesos de fabricación',8,{col:'#4b5a72'});P.texto(X0+AN,290,`Página ${i+1} de ${n}`,8,{al:'d',col:'#4b5a72'});if(mas&&i==n-1)P.texto(105,290,`Hay ${plural(mas,'pieza distinta','piezas distintas')} más`,8,{al:'c',col:'#4b5a72'})}
  return P.fin()}
 let LOGOJ='';{const i=new Image;i.onload=()=>{LOGOJ=fotoJ(500,Math.round(500*LOGO_H),g=>{g.drawImage(i,0,0,500,500*LOGO_H);g.globalCompositeOperation='source-in';g.fillStyle='#14233f';g.fillRect(0,0,500,500)},'#ffffff',.9)};i.src=LOGO_IES}
 const verFicha=()=>{const b=$('ficha');if(!b.disabled)b.hidden=!hecha&&!enSalida().length};
@@ -2296,7 +2323,7 @@ const verFicha=()=>{const b=$('ficha');if(!b.disabled)b.hidden=!hecha&&!enSalida
 let hecha=null;const daFicha=async()=>{const[u,n]=hecha;hecha=await baja(u,n,'application/pdf','Ficha en PDF','Ficha',true)=='toca'?[u,n]:null;$('ficha').textContent=hecha?'Guardar la ficha':'Ficha pieza final';if(hecha)diFich('La ficha está lista. Toca «Guardar la ficha»');verFicha()};
 // la ficha lleva el nombre de quien la hace: hace falta un cartel con texto. No valen los que tienen el bloqueo puesto, que son del ejercicio
 async function nombres(){const l=[];for(const c of S.lista)if(c.k=='cartel'&&!c.p.bloq){const t=c.p.txt.trim().replace(/\s+/g,' ').normalize('NFC');if(t&&!l.includes(t)&&!await esClave(t))l.push(t)}return l.join(' · ')}
-let pideN=false;function pideNombre(){const c=S.lista.find(c=>c.k=='cartel'&&!c.p.bloq);if(!edit)setEdit(true);if(c){sel=c;insp();$('p-txt')?.focus();diFich('Para crear la ficha, escribe tu nombre en el cartel')}else{pideN=true;setTool('cartel');diFich('Para crear la ficha hace falta un cartel con tu nombre: toca una casilla libre y escríbelo')}}
+let pideN=false;function pideNombre(){const c=S.lista.find(c=>c.k=='cartel'&&!c.p.bloq);if(!edit)setEdit(true);if(c){sel=c;sinProg();insp();$('p-txt')?.focus();diFich('Para crear la ficha, escribe tu nombre en el cartel')}else{pideN=true;setTool('cartel');diFich('Para crear la ficha hace falta un cartel con tu nombre: toca una casilla libre y escríbelo')}}
 $('ficha').onclick=async()=>{const b=$('ficha');if(b.disabled)return;if(hecha)return daFicha();if(!enSalida().length)return;const nombre=await nombres();if(!nombre)return pideNombre();b.disabled=true;const ini=b.textContent,seguia=play;if(seguia)setPlay(false);try{await respira();const u=await fichaPdf(nombre,(i,n)=>{b.textContent=n>1?`Preparando ${i} de ${n}…`:'Preparando…'});if(u){hecha=[new Blob([u],{type:'application/pdf'}),nomFich('ficha-pieza-final-'+(nombre.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-|-$/g,'')||'alumno'),'pdf')];await daFicha()}}catch(e){console.warn('Ficha:',e);hecha=null;diFich('No se ha podido crear la ficha')}finally{if(!hecha)b.textContent=ini;b.disabled=false;if(seguia)setPlay(true);verFicha()}};
 
 // --- comparación de turnos

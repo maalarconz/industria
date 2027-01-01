@@ -1,4 +1,4 @@
-# Procesos industriales
+# Procesos de fabricación
 
 Simulador web de líneas de producción que funciona en el navegador, sin instalar nada. Es compañero de los simuladores de [engranajes](https://github.com/maalarconz/engranajes), [polipastos](https://github.com/maalarconz/polipastos) y [estructuras](https://github.com/maalarconz/estructuras): un único `index.html`.
 
@@ -27,6 +27,8 @@ Simulador web de líneas de producción que funciona en el navegador, sin instal
 - **Modo edición**: con «Editar planta» se añaden, mueven (arrastrando), giran, renombran y eliminan equipos. Al moverlos conservan sus ajustes y sus reglas. Fuera de ese modo el trazado queda bloqueado y solo se ajusta, se programa y se ve funcionar.
 - **Ajustes de cada equipo**: tiempo por pieza, variación, averías, capacidad, velocidad, defectos.
 - **Programa de control**: reglas «si… entonces parar/arrancar… hasta que…» que leen sensores (piezas dentro, piezas contadas, avería, bloqueo, interruptor…), con segunda condición (y/o) y temporización. Cada regla se muestra como esquema de contactos (KOP) que se ilumina en directo.
+- **Panel lateral**: en pantallas de ordenador (desde 1000 px de ancho), los ajustes del equipo y los resultados van en un panel vertical a la derecha de la planta. En el móvil siguen debajo.
+- **Entrar con Google**: botón opcional, oculto mientras `CLIENTE` (el identificador de Google, en `index.html`) esté vacío. Solo guarda el nombre, en el navegador, hasta pulsar «Salir».
 - **Resultados**: piezas por hora, piezas en curso, tiempo de paso, rechazo, estado de cada máquina y cuello de botella.
 - **Comparar**: simula al instante un turno de 8 horas y guarda las pruebas para compararlas.
 
