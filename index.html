@@ -237,7 +237,8 @@ const DCAT={"Procesos de fabricación":"Processos de fabricació",
 "Corta la viga en tramos de {} cm":"Talla la biga en trams de {} cm",
 "La viga entera se corta siempre en tramos de este largo, y el último se queda con lo que sobre. El tiempo es el de cada corte. Los demás ajustes son para las piezas que no son vigas.":"La biga sencera es talla sempre en trams d’aquesta llargada, i l’últim es queda amb el que sobri. El temps és el de cada tall. Els altres ajustos són per a les peces que no són bigues.",
 "La viga pasa entera entre las sierras y queda cortada a lo largo. Para separarla en listones, pon después una sierra circular.":"La biga passa sencera entre les serres i queda tallada al llarg. Per separar-la en llistons, posa després una serra circular.",
-"Una viga entera solo avanza en línea recta y solo cabe en las dos sierras. Ponle una sierra circular antes de una curva, de otra estación o de la salida.":"Una biga sencera només avança en línia recta i només cap a les dues serres. Posa-li una serra circular abans d’un revolt, d’una altra estació o de la sortida.",
+"{} {} en total y {} en el palé largo. Cuando no cabe otra viga, la siguiente empieza un palé nuevo.":"{} {} en total i {} al palet llarg. Quan no hi cap una altra biga, la següent comença un palet nou.",
+"Una viga entera solo avanza en línea recta y solo cabe en las dos sierras. Ponle una sierra circular antes de una curva o de otra estación. Para que salga entera, pon varias salidas seguidas y en línea: una por cada metro de viga.":"Una biga sencera només avança en línia recta i només cap a les dues serres. Posa-li una serra circular abans d’un revolt o d’una altra estació. Perquè surti sencera, posa diverses sortides seguides i en línia: una per cada metre de biga.",
 "Engranaje":"Engranatge",
 "Pequeña":"Petita",
 "Mediana":"Mitjana",
@@ -919,7 +920,7 @@ const DNOM={"Taladrado":"Trepatge",
 "Relieve":"Relleu",
 "Llaves":"Claus",
 "Vigas":"Bigues",
-"Tablones":"Taulons",
+"Tablones":"Taulons","Listones largos":"Llistons llargs","Palé largo":"Palet llarg",
 "Planchas":"Planxes",
 "Llaves cortadas":"Claus tallades",
 "Tres estrellas":"Tres estrelles",
@@ -1567,7 +1568,7 @@ function mkSim(layout,seed=7,prog=[],on=true){
  S.corre=(dx,dy)=>{for(const v of S.vigas){v.x+=dx;v.y+=dy}for(const o of S.suelo){o.x+=dx;o.z+=dy}const f=k=>{if(!k||k=='sw')return k;const q=k.split(',');return(+q[0]+dx)+','+(+q[1]+dy)},l=S.lista;S.cells.clear();for(const c of l){c.x+=dx;c.y+=dy;if(c.k=='robot'){c.p.de=f(c.p.de);c.p.a=f(c.p.a)}S.cells.set(c.x+','+c.y,c)}
   S.setProg(S.prog.map(q=>{q=JSON.parse(JSON.stringify(q));q.eq=f(q.eq);for(const z of['a','b','fin'])if(q[z])q[z].c=f(q[z].c);return q}))};
  S.save=()=>S.lista.map(c=>[c.k,c.x,c.y,c.d,c.p,c.n]);
- S.mide=()=>{S.good=S.bad=S.lead=S.area=0;S.t0=S.t;for(const c of S.lista)c.T={trabajo:0,espera:0,bloqueo:0,averia:0,parada:0}};S.zero=()=>{S.mide();for(const c of S.lista){c.cnt=0;c.pz=[]}};
+ S.mide=()=>{S.good=S.bad=S.lead=S.area=0;S.t0=S.t;for(const c of S.lista)c.T={trabajo:0,espera:0,bloqueo:0,averia:0,parada:0}};S.zero=()=>{S.mide();for(const c of S.lista){c.cnt=0;c.pz=[];c.vz=[]}};
  S.on=on;S.sw=false;
  S.setProg=p=>{S.prog=p;S.rt=p.map(()=>({act:false,t:[0,0,0],v:[false,false,false]}));for(const c of S.lista)c.off=false};
  const lee=q=>{if(q.c=='sw')return S.sw==!!+q.v;const c=S.cells.get(q.c);if(!c)return false;if(NUM[q.m]){const n=q.m=='cnt'?c.cnt:c.it.length+c.cola.length+(c.out?1:0)+(c.con?.l.length||0);return q.op=='<='?n<=q.v:n>=q.v}return(q.m=='parada'?!!c.off:c.s==q.m)==!!+q.v};
@@ -1584,7 +1585,7 @@ function mkSim(layout,seed=7,prog=[],on=true){
   if(n.off&&n.k!='pulmon')return false;
   if(belt(n)){const u=n.it[n.it.length-1];return!u||u.p>=(it?sep(u,it):GAP)}
   if(n.k=='pulmon')return n.it.length<n.p.cap;
-  if(n.k=='salida')return true;
+  if(n.k=='salida')return!(S.vigas.length||S.lista.some(c=>c.vz?.length))||!ocupaV(n);
   if(n.vg||n.busy||n.out||n.cola.length||n.down>0)return false;
   if(n.k=='montaje'&&!esNiv(n)&&!n.con)return n.p.receta=='AB'?!n.it.some(i=>i.tp==it.tp):n.it.length<n.p.num;
   return!n.it.length}
@@ -1595,20 +1596,32 @@ function mkSim(layout,seed=7,prog=[],on=true){
  // zs: la sierra de cinta por la que está pasando
  const celV=(v,j)=>S.at(v.x+DX[v.d]*j,v.y+DY[v.d]*j),unionV=(a,b)=>[...a,...b.filter(z=>!a.some(q=>Math.abs(q-z)<.004))].sort((x,y)=>x-y),tramoDe=(v,c)=>{const T=c.p.tr/100;return v.L-T<.015?v.L:T};
  const saleV=c=>S.vigas.some(v=>v.x==c.x&&v.y==c.y&&v.s-v.L<.6);
+ // --- varias salidas seguidas en línea hacen de palé largo. La primera guarda en vz las vigas que tiene encima: z, sitio a lo ancho; y, altura; W, medio ancho;
+ // x, centro a lo largo; l, las piezas; r, lo que ocupa cada una a lo ancho
+ const HV=1.2,finV=(v,j)=>{const m=Math.max(1,Math.ceil(v.L-.02));for(let i=0;i<m;i++)if(celV(v,j+i)?.k!='salida')return 0;return m},tapa=(h,c)=>h.vz?.some(q=>{const x=c.x-h.x,y=c.y-h.y,j=x*DX[q.d]+y*DY[q.d];return j>=0&&j<q.m&&x*DY[q.d]==y*DX[q.d]}),encima=c=>S.lista.filter(h=>tapa(h,c)),
+  ocupaV=c=>S.vigas.some(v=>{if(!v.fin)return false;for(let i=0;i<v.fin.m;i++)if(celV(v,v.fin.j+i)==c)return true;return false})||encima(c).some(h=>S.t-h.vz.at(-1).t<HV);
+ // sitio para otra viga de medio ancho W: lo más abajo posible y de fuera hacia dentro, siempre que pueda llegar por encima sin tocar a las demás. null si ya no cabe
+ const sitioV=(l,W)=>{const n=Math.max(1,Math.floor(PALE/(2*W+.006))),p=PALE/n,O=l.filter(q=>q.y+q.h>HMESA-.004);let m=null;for(let i=0;i<n;i++){const z=-PALE/2+p*(i+.5),a=Math.min(0,z)-W,b=Math.max(0,z)+W;if(O.some(q=>q.z+q.W>a+1e-4&&q.z-q.W<b-1e-4))continue;const y=l.reduce((y,q)=>Math.abs(q.z-z)<q.W+W-1e-4?Math.max(y,q.y+q.h):y,BASEP);if(!m||y<m.y-1e-6||y<m.y+1e-6&&Math.abs(z)>Math.abs(m.z)+1e-6)m={z,y}}return m};
+ function entraV(v,j,m){const h=celV(v,j),n=v.Z.length+1;for(let i=0;i<m;i++){const c=celV(v,j+i);c.pz=[];for(const o of encima(c))if(o!=h||o.vz[0].d!=v.d)o.vz=[]}h.vz=h.vz||[];const W=mitad(v.it)[1];let q=h.vz.reduce((a,q)=>a+q.l.length,0)+n>h.p.pale?null:sitioV(h.vz,W);if(!q){h.vz=[];q=sitioV([],W)}v.fin={j,m,...q}}
+ function posaV(v){const{j,m,z,y}=v.fin,h=celV(v,j),W=mitad(v.it)[1],B=[-W,...v.Z,W],l=v.Z.length?listones(v.it,v.Z).map(([q])=>({...q,id:S.id++})):[v.it];h.vz.push({z,y,W,h:altoDe(v.it),L:v.L,m,d:v.d,x:(m-1)/2,t:S.t,l,r:l.map((_,i)=>[B[i]+(i?KERF/2:0),B[i+1]-(i<l.length-1?KERF/2:0)])});h.cnt+=l.length;S.good+=l.length;S.lead+=l.length*(S.t-v.it.born);S.vigas=S.vigas.filter(o=>o!=v)}
+ S.tapada=c=>!c.cnt&&encima(c).some(h=>h!=c);
+ S.palesV=function*(){for(const h of S.lista)for(const q of h.vz||[])yield[h,q]};
  function echaV(c,it){it.born=S.t;S.vigas.push({x:c.x,y:c.y,d:c.d,L:largoDe(it),s:.5,q:.5,it,st:tramoV(it,.34),Z:[],zs:[],no:0});anota({...c,out:it},[it])}
  function mueveV(){
   for(const v of[...S.vigas]){v.q=v.s;const d=v.d,k=Math.max(0,Math.ceil(v.s-.5-1e-6)),j0=Math.max(0,Math.floor(v.s-v.L+.5+1e-6));let vel=9,para=false,ok=true;
-   for(let j=j0;j<=k;j++){const c=celV(v,j);if(j?!viaV(c,d):c?.k!='fuente'||c.d!=d){ok=false;break}if(c.off)para=true;if(c.k=='cinta')vel=Math.min(vel,c.p.vel);else if(j){if(c.vg!=v||c.down>0)para=true;if(c.k=='sinfin'&&v.s>j-.03&&v.s-v.L<j+.03)vel=Math.min(vel,largoDe(v.it)/c.p.t)}}
+   for(let j=j0;j<=k;j++){const c=celV(v,j);if(v.fin&&j>=v.fin.j){if(c?.k!='salida'){ok=false;break}continue}if(j?!viaV(c,d):c?.k!='fuente'||c.d!=d){ok=false;break}if(c.off)para=true;if(c.k=='cinta')vel=Math.min(vel,c.p.vel);else if(j){if(c.vg!=v||c.down>0)para=true;if(c.k=='sinfin'&&v.s>j-.03&&v.s-v.L<j+.03)vel=Math.min(vel,largoDe(v.it)/c.p.t)}}
    if(!ok){S.vigas=S.vigas.filter(o=>o!=v);continue}
    const n=celV(v,k),m=celV(v,k+1),b=k+.48;if(vel>8)vel=m?.k=='cinta'?m.p.vel:.5;let lim=99,no=0;
-   if(n.k=='corte'){lim=k+tramoDe(v,n);if(n.busy||n.out||n.cola.length)para=true}
+   if(v.fin)lim=v.fin.j+(v.fin.m-1)/2+v.L/2;
+   else if(n.k=='corte'){lim=k+tramoDe(v,n);if(n.busy||n.out||n.cola.length)para=true}
    else{
-    if(!viaV(m,d)){lim=b;no=1}
+    if(!viaV(m,d)){const q=m?.k=='salida'&&finV(v,k+1);lim=b;no=!q;if(q&&v.s+vel*DT>=b&&!Array.from({length:q},(_,i)=>celV(v,k+1+i)).some(c=>c.off||ocupaV(c)||c.pz.length&&S.t-(c.pz.at(-1).t??-9)<HV)&&!para){v.Zf=v.zs.reduce((a,z)=>unionV(a,z.Z),v.Z);const Z=v.Z;v.Z=v.Zf;entraV(v,k+1,q);v.Z=Z;lim=99}}
     else if(m.k!='cinta'&&m.vg!=v){if(v.s+vel*DT>=b&&!m.vg&&!m.off&&!(m.down>0)&&!m.busy&&!m.out&&!m.cola.length&&!m.it.length){m.vg=v;if(m.k=='sinfin')v.zs.push({c:m,j:k+1,Z:tocan(v.st,m.p)})}else lim=b}
     for(const j of[k,k+1]){const c=j&&celV(v,j);if(c&&belt(c))for(const o of c.it){const x=j-.5+(o.from==d||o.p>.5?o.p:.5);if(x>v.s-.02)lim=Math.min(lim,x-medioV(o))}}}
    for(const o of S.vigas)if(o!=v&&o.x==v.x&&o.y==v.y&&o.s>v.s)lim=Math.min(lim,o.s-o.L-.05);
-   if(!para)v.s=Math.max(v.s,Math.min(lim,v.s+vel*DT));v.an=v.s>v.q;v.no=no&&v.s>=lim-1e-6?v.no+DT:0;
-   for(const z of[...v.zs])if(v.s-v.L>=z.j+.5-1e-6){v.zs.splice(v.zs.indexOf(z),1);v.Z=unionV(v.Z,z.Z);const o=v.it;anota({...z.c,vg:null,it:[v.st]},[o]);z.c.vg=null;z.c.cnt++}}
+   if(!para)v.s=Math.max(v.s,Math.min(lim,v.s+vel*DT));v.an=v.s>v.q;const llega=v.fin&&v.s>=lim-1e-6;v.no=no&&v.s>=lim-1e-6?v.no+DT:0;
+   for(const z of[...v.zs])if(llega||v.s-v.L>=z.j+.5-1e-6){v.zs.splice(v.zs.indexOf(z),1);v.Z=unionV(v.Z,z.Z);const o=v.it;anota({...z.c,vg:null,it:[v.st]},[o]);z.c.vg=null;z.c.cnt++}
+   if(llega)posaV(v)}
   for(const c of S.lista)if(c.vg&&!S.vigas.includes(c.vg)){c.vg=null;c.busy=false}}
  // trabajo de una sierra con una viga dentro. La circular corta un tramo cada vez, y el último sale tal cual
  function sierraV(c){const v=c.vg,k=(c.x-v.x)*DX[v.d]+(c.y-v.y)*DY[v.d];
@@ -1664,7 +1677,7 @@ function mkSim(layout,seed=7,prog=[],on=true){
   if(o){const st=!belt(n);it.la=st?.5+o.a:o.a;it.lw=o.w;it.lh=o.h;it.lg=vuelta(o.g-(!st||n.k=='salida'?d:n.d));it.lT=st&&K[n.k].st?tarda(n)*(o.a?1.3:1):o.T}else it.la=it.lg=0;
   if(CENTRA[n.k]){const e=it.cu?.o;if(n.k=='montaje')it.des=e||null;if(e){it.cu=sinDes(it.cu);if(o){const b=(o.g+1)%4;it.dv=[DX[o.g]*e[0]+DX[b]*e[1],DY[o.g]*e[0]+DY[b]*e[1]];it.lw=it.lw.map((v,i)=>v+it.dv[i])}}else it.dv=null}
   if(n.k=='pulmon'){anota({...n,it:[...n.it,it]},[it]);const l=o?S.llega(n,it):{x:0,z:0};it.v0=[l.x,l.z];it.v=[l.x,l.z,o?o.h:pisoDe(n)*Math.ceil((n.it.length+1)/6)+.05];it.vq=[...it.v];it.la=it.lg=0}
-  if(n.k=='salida'){n.cnt++;if(n.pz.length>=n.p.pale)n.pz=[];const tope=topeP(n.pz);n.pz.push({v:enPale(n.pz,it),tope,t:S.t,it:{...it,la:0,lg:0},de:d,a:o?.5+o.a:0,g:o?o.g:0,rb:!o,dv:o&&it.dv});if(it.bad)S.bad++;else{S.good++;S.lead+=S.t-it.born}return true}
+  if(n.k=='salida'){for(const h of encima(n))h.vz=[];n.cnt++;if(n.pz.length>=n.p.pale)n.pz=[];const tope=topeP(n.pz);n.pz.push({v:enPale(n.pz,it),tope,t:S.t,it:{...it,la:0,lg:0},de:d,a:o?.5+o.a:0,g:o?o.g:0,rb:!o,dv:o&&it.dv});if(it.bad)S.bad++;else{S.good++;S.lead+=S.t-it.born}return true}
   if(n.k=='desvio'){const l=(n.d+ +n.p.lado)%4;it.ex=n.p.modo=='tipo'?(TIPOS[it.tp]==n.p.tipo?l:n.d):n.p.modo=='alt'?((n.alt=!n.alt)?n.d:l):n.d;it.li=n.p.modo=='libre'}
   const i=n.it.findIndex(o=>o.p<p);if(p&&i>=0)n.it.splice(i,0,it);else n.it.push(it);return true}
  const quiere=(r,i)=>r.p.que=='todas'||(r.p.que=='ok'?!i.bad:r.p.que=='mal'?i.bad:TIPOS[i.tp]==r.p.que);
@@ -1825,7 +1838,7 @@ const deRecta=(g,[a,b])=>[a*g.x-g.o*g.y,a*g.y+g.o*g.x,b*g.x-g.o*g.y,b*g.y+g.o*g.
 function resta2(l,v){const V=rectas2(v);return rectas2(l).flatMap(g=>{let t=g.l;for(const h of V){if(Math.abs(g.x*h.y-g.y*h.x)>.006||g.x*h.x+g.y*h.y<0||Math.abs(g.o-h.o)>3e-4)continue;t=t.flatMap(([a,b])=>{let r=[[a,b]];for(const[c,d]of h.l)r=r.flatMap(([a,b])=>d<=a||c>=b?[[a,b]]:[...(c>a?[[a,c]]:[]),...(d<b?[[d,b]]:[])]);return r})}return t.filter(([a,b])=>b-a>.0015).map(t=>deRecta(g,t))})}
 function productos(lay,max=6){const L=JSON.parse(JSON.stringify(lay)).filter(c=>c[0]!='cartel');let lento=0,vez=1,tot=1;for(const[k,,,,p]of L){if(p?.mas)vez=Math.max(vez,girosDe(p).length);if(k=='montaje'&&p.receta=='niv')tot=Math.max(tot,p.niv.reduce((a,b)=>a+b,0));if(k=='fuente'){p.vari=0;for(const z of p.tipos)z.w=1;lento=Math.max(lento,p.cada*p.tipos.length)}if('fallo'in p)p.fallo=0;if(k=='control')p.rech=0}
  const S=mkSim(L,42),R=S.lista.filter(c=>c.k=='salida').map(c=>({c,n:0,l:new Map()})),calma=Math.max(300,Math.max(6,2*vez*tot)*lento);let ult=null;
- return{l:R,paso(s){for(const fin=S.t+s;S.t<fin;){S.step();for(const r of R)if(r.c.cnt>r.n){for(const{it}of r.c.pz.slice(r.n-r.c.cnt)){const o=it.sin||it,k=JSON.stringify([o.forma,o.tam,o.col||o.color,o.corte,o.rec,o.hu,o.ra,o.pf,o.est,o.cu&&[o.cu.b,o.cu.ops,o.cu.ma,o.cu.R]]);if(!r.l.has(k)){r.l.set(k,r.l.size<max?o:null);if(r.l.size<=max)ult=S.t}}r.n=r.c.cnt}}
+ return{l:R,paso(s){for(const fin=S.t+s;S.t<fin;){S.step();for(const r of R)if(r.c.cnt>r.n){for(const{it}of(r.c.pz.length?r.c.pz:(r.c.vz||[]).flatMap(q=>q.l.map(it=>({it})))).slice(r.n-r.c.cnt)){const o=it.sin||it,k=JSON.stringify([o.forma,o.tam,o.col||o.color,o.corte,o.rec,o.hu,o.ra,o.pf,o.est,o.cu&&[o.cu.b,o.cu.ops,o.cu.ma,o.cu.R]]);if(!r.l.has(k)){r.l.set(k,r.l.size<max?o:null);if(r.l.size<=max)ult=S.t}}r.n=r.c.cnt}}
   return S.t>7200||ult!=null&&S.t-ult>calma}}}
 const L=(x,y,X,Y)=>{const o=[],d=X>x?0:Y>y?1:X<x?2:3;for(;;){o.push(['cinta',x,y,d]);if(x==X&&y==Y)return o;x+=DX[d];y+=DY[d]}};
 const B=(x,y,d)=>['cinta',x,y,d];
@@ -1851,7 +1864,8 @@ const PRE={nul:[],
  pre:{prog:[],lay:[['fuente',0,1,0,{cada:16,vari:10,tipos:[{t:'A',f:'chapa',s:'l',c:'azul',w:50}]},'Chapas'],B(1,1,0),['prensa',2,1,0,{t:6,fig:'esf',tam:16,hon:3},'Embutir'],B(3,1,0),B(4,1,0),['prensa',5,1,0,{t:6,op:'tro',que:'f',fig:'cir',tam:22},'Troquelar'],B(6,1,0),B(7,1,0),['salida',8,1,0,{pale:16},'Platos'],
   ['fuente',0,4,0,{cada:14,vari:10,tipos:[{t:'B',f:'chapa',s:'l',c:'ambar',w:50}]},'Chapas'],B(1,4,0),['prensa',2,4,0,{t:5,op:'tro',fig:'est',tam:8,agu:[[-50,-50],[50,-50],[-50,50],[50,50]]},'Estrellas'],B(3,4,0),B(4,4,0),['prensa',5,4,0,{t:5,fig:'hex',tam:7,hon:2,sen:'f'},'Relieve'],B(6,4,0),B(7,4,0),['salida',8,4,0,{pale:16},'Chapas acabadas']],tam:[9,6]},
  vig:{prog:[],lay:[['fuente',0,1,0,{cada:50,vari:10,tipos:[{t:'A',f:'viga',s:'x',m:[220,24,16],c:'ambar',w:50}]},'Vigas'],...L(1,1,3,1),['sinfin',4,1,0,{t:10,trozos:3},'Sierra de cinta'],...L(5,1,6,1),['corte',7,1,0,{t:3,tr:30},'Sierra circular'],...L(8,1,9,1),['salida',10,1,0,{pale:24},'Listones'],
-  ['fuente',0,4,0,{cada:50,vari:10,tipos:[{t:'B',f:'viga',s:'x',m:[240,30,5],c:'turquesa',w:50}]},'Tablones'],...L(1,4,4,4),['corte',5,4,0,{t:3,tr:20},'Sierra circular'],...L(6,4,9,4),['salida',10,4,0,{pale:24},'Planchas']],tam:[11,6]},
+  ['fuente',0,4,0,{cada:50,vari:10,tipos:[{t:'B',f:'viga',s:'x',m:[240,30,5],c:'turquesa',w:50}]},'Tablones'],...L(1,4,4,4),['corte',5,4,0,{t:3,tr:20},'Sierra circular'],...L(6,4,9,4),['salida',10,4,0,{pale:24},'Planchas'],
+  ['fuente',0,7,0,{cada:50,vari:10,tipos:[{t:'C',f:'viga',s:'x',m:[220,26,12],c:'verde',w:50}]},'Vigas'],...L(1,7,3,7),['sinfin',4,7,0,{t:10,trozos:2},'Sierra de cinta'],...L(5,7,7,7),['salida',8,7,0,{pale:24},'Listones largos'],['salida',9,7,0,{pale:24},'Palé largo'],['salida',10,7,0,{pale:24},'Palé largo']],tam:[11,9]},
  las:{prog:[],lay:[['fuente',0,1,0,{cada:18,vari:10,tipos:[{t:'A',f:'chapa',s:'l',c:'azul',w:50}]},'Chapas'],B(1,1,0),['laser',2,1,0,{t:12,fig:'lib',que:'f',lib:LIBRES.lla.map(p=>p.map(x=>x*1.7))},'Llaves'],B(3,1,0),B(4,1,0),['salida',5,1,0,{pale:16},'Llaves cortadas'],
   ['fuente',0,4,0,{cada:18,vari:10,tipos:[{t:'B',f:'placa',s:'l',c:'ambar',w:50}]},'Placas'],B(1,4,0),['laser',2,4,0,{t:13,fig:'est',tam:8,agu:[[-55,0],[0,0],[55,0]]},'Tres estrellas'],B(3,4,0),B(4,4,0),['salida',5,4,0,{pale:16},'Placas caladas'],
   ['fuente',0,7,0,{cada:20,vari:10,tipos:[{t:'C',f:'placa',s:'l',c:'verde',w:50}]},'Rótulos'],B(1,7,0),['laser',2,7,0,{t:15,modo:'g',gra:{tx:'IES\nS’ARENAL',an:22}},'Grabadora láser'],B(3,7,0),B(4,7,0),['salida',5,7,0,{pale:16},'Rótulos grabados']],tam:[6,9]},
@@ -2251,7 +2265,7 @@ const proyecta=(x,y,h=0)=>{v1.set(x,h,y).project(ojo);return[(v1.x+1)/2*VW,(1-v1
 const rayo=(px,py)=>{v1.set(px/VW*2-1,1-py/VH*2,.5).unproject(ojo).sub(ojo.position).normalize();return[ojo.position,v1]};
 // punto del plano a la altura h que hay bajo un píxel; null si se mira por encima del horizonte
 const pisa=(px,py,h=0)=>{const[o,d]=rayo(px,py),t=(h-o.y)/d.y;return t>0&&t<ojo.far?[o.x+d.x*t,o.z+d.z*t]:null};
-const altura=c=>({cinta:.4,desvio:.45,fuente:.95,salida:topeP(c.pz)+.03,pulmon:H+.5+Math.ceil(c.p.cap/6)*.17,robot:1.2,laser:1.36,sinfin:1.4,cartel:1.9})[c.k]||1.25;
+const altura=c=>({cinta:.4,desvio:.45,fuente:.95,salida:Math.max(topeP(c.pz),...(c.vz||[]).map(q=>q.y+q.h))+.03,pulmon:H+.5+Math.ceil(c.p.cap/6)*.17,robot:1.2,laser:1.36,sinfin:1.4,cartel:1.9})[c.k]||1.25;
 // equipo que hay bajo un píxel, con la altura del punto tocado
 function toca(px,py,l){const[o,d]=rayo(px,py);let r=null,m=1e9;const cajas=l.flatMap(c=>{const e=c.k=='robot'?.12:.03,k=c.k=='cartel'&&c.sit;if(!k)return[[c,c.x+e,c.x+1-e,0,altura(c),c.y+e,c.y+1-e]];const u=k.g?.05:k.w/2,v=k.g?k.w/2:.05;return[[c,k.x-.27,k.x+.27,0,k.y,k.z-.27,k.z+.27],[c,k.x-u,k.x+u,k.y,k.y+k.h,k.z-v,k.z+v]]});
  for(const[c,x0,x1,y0,y1,z0,z1]of cajas){let a=0,b=1e9;for(const[p,q,i,s]of[[o.x,d.x,x0,x1],[o.y,d.y,y0,y1],[o.z,d.z,z0,z1]]){const u=(i-p)/(q||1e-9),v=(s-p)/(q||1e-9);a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v))}if(a<=b&&a<m){m=a;r=c}}return r&&{c:r,h:Math.max(0,o.y+d.y*m)}}
@@ -2313,6 +2327,8 @@ return{cam,rayo,encuadra,acerca,gira,mueve,proyecta,pisa,toca,talla,coloca,altur
  porDefecto(){const a=VW<VH*1.15;cam.az=AZ;cam.el=a?.8:EL},
  pinta(o){LX=o.W;LY=o.H;const pv=o.pov,az0=cam.az;if(pv){ponNave(o.W,o.H);cam.az=pv.a+PI}else if(nave.visible||sol.shadow.camera.right==6.5){nave.visible=false;tam=''}suelo(o.W,o.H,o.edit,o.oscuro);planta.visible=true;nl=0;abre();nb=0;VU=pv?.vu||null;for(const b of brillos)b.visible=false;const t=o.S.t-(1-(o.S.u??1))*DT;
   for(const c of o.S.lista)if(c!=o.lleva?.c){equipo(o.S,c,t);if(c.k=='cinta'||c.k=='desvio')piezasEnCinta(o.S,c)}
+  // vigas en un palé largo: van de lado hasta su sitio y bajan
+  if(o.S.palesV)for(const[h,q]of o.S.palesV()){nv=0;pila[0].identity();const e=still?1:lim((t-q.t)/1.1),a=suave(e/.5),b=suave((e-.45)/.5),c=colorDe(q.l[0]);en(h.x+.5+DX[q.d]*q.x,H+(q.y-H)*b,h.y+.5+DY[q.d]*q.x,-q.d*PI/2,()=>{for(const[x,y]of q.r)forma('recta',q.L,q.h,y-x,0,q.h/2,(x+y)/2+q.z*a,c)})}
   for(const v of o.S.vigas||[]){nv=0;pila[0].identity();const h=altoDe(v.it),c=colorDe(v.it);en(v.x+.5,0,v.y+.5,-v.d*PI/2,()=>{const W=-mitad(v.it)[1]+1e-4;
    // las partes que siguen unidas van sin tapa en la unión, para que la madera se vea de una pieza; el fondo de cada ranura se pone aparte
    for(const[a,b,z0,z1,u,w]of o.S.rectV(v)){forma('recta'+(u?'a':'')+(w?'b':''),b-a,h,z1-z0,(a+b)/2,H+h/2,(z0+z1)/2,c);if(u&&z0>W)forma('recta',.002,h-.002,KERF,a-.001,H+h/2-.001,z0-KERF/2,c)}})}
@@ -2405,6 +2421,8 @@ function belt(g,v,c,t){const h=.2,e=c.d%2;box(g,v,c.x+.5,c.y+.5,e?.8:1,e?1:.8,0,
  else for(const d of[c.d,(c.d+ +c.p.lado)%4])arrow(g,v,c,d,.28,h,'#ffd21f')}
 // la parte de las vigas que cae en la casilla c, a la altura z
 function segV(g,v,c,z){for(const q of S?.vigas||[]){const x=c.x-q.x,y=c.y-q.y,j=x*DX[q.d]+y*DY[q.d];if(j<1||x*DY[q.d]!=y*DX[q.d])continue;const d=q.d,e=(d+1)%4,l=S.rectV(q,j-.5,j+.5).sort((a,b)=>(a[2]-b[2])*(DX[e]+DY[e]));for(const[a,b,z0,z1]of l){const u=(a+b)/2-j,w=(z0+z1)/2,L=b-a,A=z1-z0;box(g,v,c.x+.5+DX[d]*u+DX[e]*w,c.y+.5+DY[d]*u+DY[e]*w,d%2?A:L,d%2?L:A,z,altoDe(q.it)*1.25,colorDe(q.it))}}}
+// lo que toca a la casilla c de las vigas que están en un palé largo
+function palV(g,v,c,t){if(S?.palesV)for(const[o,q]of S.palesV()){const x=c.x-o.x,y=c.y-o.y,d=q.d,e=(d+1)%4,j=x*DX[d]+y*DY[d];if(j<0||j>=q.m||x*DY[d]!=y*DX[d])continue;const k=still?1:Math.min(1,(t-q.t)/1.1),a=suave(k*2),b=suave(k*2-.9),z=.3+(.12+(q.y-BASEP)*1.25-.3)*b,u0=Math.max(j-.5,q.x-q.L/2)-j,u1=Math.min(j+.5,q.x+q.L/2)-j;if(u1<=u0)continue;for(const[r,s]of[...q.r].sort((m,n)=>(m[0]-n[0])*(DX[e]+DY[e]))){const u=(u0+u1)/2,w=(r+s)/2+q.z*a,L=u1-u0,A=s-r;box(g,v,c.x+.5+DX[d]*u+DX[e]*w,c.y+.5+DY[d]*u+DY[e]*w,d%2?A:L,d%2?L:A,z,q.h*1.25,colorDe(q.l[0]))}}}
 function onBelt(g,v,c){segV(g,v,c,.2);for(const it of c.it){const[x,y,,rum,p]=S.pos(c,it);if(p<-.08&&['pulmon','fuente'].includes(S.at(c.x-DX[it.from],c.y-DY[it.from])?.k))continue;RUM=rum;item(g,v,it,x,y,.2);RUM=null}}
 function lamp(g,v,c,z){const a=[c.x+.14,c.y+.14,z],b=[c.x+.14,c.y+.14,z+.38];line(g,v,[a,b],'#dfe6f2',Math.max(1.5,v.s*.06));const q=pr(v,...b);g.beginPath();g.arc(...q,Math.max(3,v.s*.13),0,7);g.fillStyle=LUZ[c.s];g.fill();g.strokeStyle='#101a2b';g.lineWidth=1;g.stroke()}
 function prog(g,v,c,z){if(!c.busy)return;const f=1-c.rem/c.tot,a=[c.x+.16,c.y+.84,z],b=[c.x+.84,c.y+.84,z];line(g,v,[a,b],'#101a2b55',Math.max(2,v.s*.1));line(g,v,[a,[c.x+.16+.68*Math.max(0,f),c.y+.84,z]],'#25a862',Math.max(2,v.s*.1))}
@@ -2584,7 +2602,7 @@ function celda(g,v,c,t){const X=c.x+.5,Y=c.y+.5,fs=Math.max(11,v.s*.36);
  else if(c.k=='pulmon'){box(g,v,X,Y,.94,.94,0,.16,'#2c3647');const f=c.it.length/c.p.cap;if(f)box(g,v,X,Y,.76,.76,.16,.75*f,'#ffb52e');
   if(v.iso)for(const[a,b]of[[.08,.92],[.92,.08],[.92,.92]])line(g,v,[[c.x+a,c.y+b,.1],[c.x+a,c.y+b,.95]],'#eef3fb',Math.max(1.2,v.s*.06));arrow(g,v,c,c.d,.41,.16,'#ffd21f',.1);for(const o of c.it)if(o.v&&t-o.lt<.5)item(g,v,o,X+DX[c.d]*o.v[0]-DY[c.d]*o.v[1],Y+DY[c.d]*o.v[0]+DX[c.d]*o.v[1],.2);txt(g,pr(v,X,Y,v.iso?.6:0),c.it.length+'/'+c.p.cap,fs)}
  else if(c.k=='fuente'){box(g,v,X,Y,.94,.94,0,.6,'#ffd21f');arrow(g,v,c,c.d,.05,.6,'#101a2b',.24);if(c.s=='bloqueo')lamp(g,v,c,.6)}
- else if(c.k=='salida'){for(const w of[.14,.5,.86])box(g,v,X,c.y+w,.96,.16,0,.07,'#a8713a');box(g,v,X,Y,.96,.96,.07,.05,'#c98d4f');
+ else if(c.k=='salida'){for(const w of[.14,.5,.86])box(g,v,X,c.y+w,.96,.16,0,.07,'#a8713a');box(g,v,X,Y,.96,.96,.07,.05,'#c98d4f');palV(g,v,c,t);segV(g,v,c,.3);
   c.pz.forEach(q=>{const cae=still||q.t==null||q.rb?0:Math.max(0,1-(t-q.t)/.8),k=suave(cae*1.3-.15),D=q.de==null?[0,0]:[DX[q.de],DY[q.de]],s=q.v;item(g,v,q.it,X+s.x*(1-k)+((q.dv?.[0]||0)-D[0]*q.a)*k||X+s.x,Y+s.z*(1-k)+((q.dv?.[1]||0)-D[1]*q.a)*k||Y+s.z,.12+(s.y-BASEP)*1.25+suave(cae*2)*.25)})}}
 const carteles=()=>S.lista.filter(c=>c.k=='cartel').map(c=>medidaCartel(S,c));
 // si un punto del lienzo cae en el panel de un cartel, según el último dibujo
@@ -2641,7 +2659,7 @@ function dibuja3(g){if(!g3){txt(g,[VW/2,VH/2],TR('Cargando la vista 3D…'),16);
  // letras y números en los dos bordes más próximos a la cámara
  const by=Math.cos(g3.cam.az)>=0?H+.38:-.38,bx=Math.sin(g3.cam.az)>=0?W+.38:-.38;g.globalAlpha=.85;for(let i=0;i<W;i+=paso){const q=P(i+.5,by);if(dentro(q))txt(g,q,COL[i],12)}for(let i=0;i<H;i+=paso2){const q=P(bx,i+.5);if(dentro(q))txt(g,q,i+1,12)}g.globalAlpha=1;
  // rótulos: los más cercanos mandan y los que chocan suben o se omiten
- const fs=VW<500?12:14,R=[];g.font=`600 ${fs}px Barlow,sans-serif`;for(const c of S.lista){if(f?.c==c)continue;const n=c.k=='pulmon'?c.it.length+'/'+c.p.cap:c.k=='salida'?c.n+' '+c.cnt:K[c.k].st||c.k=='fuente'?c.n:'';if(!n)continue;const q=P(c.x+.5,c.y+.5,c.k=='corte'&&c.sa?Math.max(1.42,.72+c.sa[0]+Math.max(.22,c.sa[0]+.09)):ROT[c.k]||g3.altura(c)+.2);if(!dentro(q)||cs.some(o=>enCartel(o,...q)))continue;const w=g.measureText(n).width+8,pisa=()=>cs.some(o=>[-.5,-.25,0,.25,.5].some(a=>[-.5,.5].some(b=>enCartel(o,q[0]+a*w,q[1]+b*fs))));let k=0;while(pisa()&&k++<5)q[1]-=fs*.4;if(k<6)R.push({n,q,w,z:c==sel?-1:q[2]})}
+ const fs=VW<500?12:14,R=[];g.font=`600 ${fs}px Barlow,sans-serif`;for(const c of S.lista){if(f?.c==c)continue;const n=c.k=='pulmon'?c.it.length+'/'+c.p.cap:c.k=='salida'?S.tapada(c)?'':c.n+' '+c.cnt:K[c.k].st||c.k=='fuente'?c.n:'';if(!n)continue;const q=P(c.x+.5,c.y+.5,c.k=='corte'&&c.sa?Math.max(1.42,.72+c.sa[0]+Math.max(.22,c.sa[0]+.09)):ROT[c.k]||g3.altura(c)+.2);if(!dentro(q)||cs.some(o=>enCartel(o,...q)))continue;const w=g.measureText(n).width+8,pisa=()=>cs.some(o=>[-.5,-.25,0,.25,.5].some(a=>[-.5,.5].some(b=>enCartel(o,q[0]+a*w,q[1]+b*fs))));let k=0;while(pisa()&&k++<5)q[1]-=fs*.4;if(k<6)R.push({n,q,w,z:c==sel?-1:q[2]})}
  R.sort((a,b)=>a.z-b.z);const hechos=[];for(const o of R){let k=0,p;while(k++<5&&(p=hechos.find(p=>Math.abs(p.q[0]-o.q[0])<(p.w+o.w)/2&&Math.abs(p.q[1]-o.q[1])<fs*1.2)))o.q[1]=p.q[1]-fs*1.25;if(k<=5){hechos.push(o);txt(g,o.q,o.n,fs)}}
  for(const w of S.vigas)if(w.no>.5){const q=P(w.x+.5+DX[w.d]*w.s,w.y+.5+DY[w.d]*w.s,.72);if(dentro(q)){g.beginPath();g.arc(q[0],q[1],10,0,7);g.fillStyle='#dc3238';g.fill();txt(g,q,'!',15,'#ffffff')}}
  for(const[c,t]of pq){const q=P(c.x+.5,c.y+.5,.75);if(dentro(q))txt(g,q,t,fs+1)}
@@ -3024,7 +3042,7 @@ function botonNiv(c,q){mark();const l=[...c.p.niv],i=+q.match(/\d*$/)[0];const n
  if(q=='nsube')l.push(1);else if(q=='nbaja')l.pop();else if(q.startsWith('nmas')){l[i]++;A=A.map(v=>v>fin?v+1:v);A.splice(fin,0,0)}else{l[i]--;A.splice(fin-1,1);A=A.map(v=>v==fin?0:v>fin?v-1:v)}c.p.niv=limpiaNiv(l);c.p.apo=limpiaApo(A,cuantas(c));edited();insp();$('insp').querySelector(`[data-pz=${q}]:not(:disabled)`)?.focus({preventScroll:true})}
 // --- panel de ajustes
 const ponRobot=(z,v)=>{const o=z=='de'?'a':'de';sel.p[z]=v;if(v&&sel.p[o]==v)sel.p[o]=''};
-const pales=c=>{const n=c.pz.length,l=n>=c.p.pale,q=(c.cnt-(l?0:n))/c.p.pale;return TR`${nf(c.cnt)} ${c.cnt==1?TR('pieza'):TR('piezas')} en total: ${nf(q)} ${q==1?TR('palé completo'):TR('palés completos')} y ${l?0:n} en el que se está llenando. Al llenarse un palé, la siguiente pieza empieza otro.`};
+const pales=c=>{const V=c.vz?.reduce((a,q)=>a+q.l.length,0);if(V)return TR`${nf(c.cnt)} ${c.cnt==1?TR('pieza'):TR('piezas')} en total y ${V} en el palé largo. Cuando no cabe otra viga, la siguiente empieza un palé nuevo.`;const n=c.pz.length,l=n>=c.p.pale,q=(c.cnt-(l?0:n))/c.p.pale;return TR`${nf(c.cnt)} ${c.cnt==1?TR('pieza'):TR('piezas')} en total: ${nf(q)} ${q==1?TR('palé completo'):TR('palés completos')} y ${l?0:n} en el que se está llenando. Al llenarse un palé, la siguiente pieza empieza otro.`};
 const mision=c=>!c.p.de||!c.p.a?TR('Elige de dónde coge las piezas y dónde las deja. Llega hasta dos casillas de distancia.'):TR`${{todas:TR('Coge todas las piezas'),ok:TR('Coge las piezas buenas'),mal:TR('Coge las piezas defectuosas')}[c.p.que]||TR('Coge las piezas de tipo ')+c.p.que} de ${tag(c.p.de)} y las deja en ${tag(c.p.a)}${S.exits(S.cells.get(c.p.de)).some(d=>S.valid(S.cells.get(c.p.de),d))?TR('. Las que no coja siguen su camino.'):'.'}`;
 function insp(){{const f=pendiente;pendiente=null;f?.()}verLado();const c=sel,el=$('insp'),fijo=bloq(c);el.classList.toggle('fijo',fijo);if(elige||mover)setTool('sel');
  if(!c){el.innerHTML=`<h2>${S.lista.length?TR('Toca un equipo para ')+(edit?TR('editarlo'):TR('ajustarlo')):edit?TR('Empieza por una entrada'):TR('La planta está vacía')}</h2><p class="note">${edit?TR`Coloca los equipos con la barra de la izquierda y únelos arrastrando con «Cinta». La flecha de cada uno indica por dónde salen las piezas. Un círculo rojo con «!» avisa de que una salida no llega a ningún sitio. Para mover un equipo, elige «Seleccionar» y arrástralo a una casilla libre. Al arrastrar el fondo, la planta gira o se mueve según el botón que tengas marcado sobre ella; con dos dedos o con la rueda del ratón la acercas y la alejas.`:TR(BASICO?'Aquí puedes cambiar cómo trabaja cada equipo (tiempos y velocidades). Para añadir, mover, girar o eliminar equipos, pulsa «Editar planta».':'Aquí puedes cambiar cómo trabaja cada equipo (tiempos, velocidades, averías) y programar su arranque o paro. Para añadir, mover, girar o eliminar equipos, pulsa «Editar planta».')}</p>`;return}
@@ -3058,7 +3076,7 @@ function diag(){if(!S.lista.length)return TR('La planta está vacía.');if(!S.li
  const[c,u]=st[0];if(u>.88)return gen(c,TR`Cuello de botella: ${c.n}, ocupada el ${nf(u*100)} % del tiempo. Acelérala o pon otra en paralelo para producir más.`);
  const bl=st.find(([c])=>c.T.bloqueo/e>.3);if(bl)return gen(bl[0],TR`${bl[0].n} pasa el ${nf(bl[0].T.bloqueo/e*100)} % del tiempo bloqueada: lo que tiene detrás no evacúa a tiempo.`);
  return TR`La línea va holgada: la más cargada es ${c.n}, al ${nf(u*100)} %. El ritmo lo marca la entrada de piezas.`}
-let avisoV=false;const AVISOV=TR('Una viga entera solo avanza en línea recta y solo cabe en las dos sierras. Ponle una sierra circular antes de una curva, de otra estación o de la salida.');
+let avisoV=false;const AVISOV=TR('Una viga entera solo avanza en línea recta y solo cabe en las dos sierras. Ponle una sierra circular antes de una curva o de otra estación. Para que salga entera, pon varias salidas seguidas y en línea: una por cada metro de viga.');
 function stats(){{const a=S.vigas.some(v=>v.no>.5);if(a!=avisoV){avisoV=a;const m=$('msg');if(a)m.textContent=AVISOV;else if(m.textContent==AVISOV)m.textContent=''}}verFicha();const r=S.res();$('kpi').innerHTML=[[nf(r.ph),TR('piezas buenas por hora')],[nf(r.wip,1),TR('piezas en curso, de media')],[dur(r.lead),TR('de entrada a salida')],[nf(r.rech,1)+' %',TR('rechazadas')]].map(([a,b])=>`<div><b class="n">${a}</b><span>${b}</span></div>`).join('');
  $('since').textContent=TR`Medido durante ${dur(r.e)} de simulación. Al cambiar algo, la medición empieza de cero.`;$('diag').textContent=diag();
  liveProg();
@@ -3191,8 +3209,8 @@ function hazPdf(){const M=72/25.4,X=v=>(v*M).toFixed(2),Y=v=>((297-v)*M).toFixed
    pag.forEach((p,i)=>{const s=p.join('\n');pon(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</Font<</F 3 0 R/G 4 0 R>>/XObject<<${I.map((q,j)=>`/${q.n} ${b+j} 0 R`).join('')}>>>>/Contents ${b+I.length+i*2+1} 0 R>>`);pon(`<</Length ${s.length}>>\nstream\n${s}\nendstream`)});pon(`<</Title(${cod(TR('Ficha pieza final'))})/Producer(${cod(TR('Procesos de fabricación'))})>>`);
    let t='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const x=o.map((s,i)=>{const p=t.length;t+=`${i+1} 0 obj\n${s}\nendobj\n`;return p}),p=t.length;t+=`xref\n0 ${o.length+1}\n0000000000 65535 f \n${x.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${o.length+1}/Root 1 0 R/Info ${o.length} 0 R>>\nstartxref\n${p}\n%%EOF`;const u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}};return P}
 // piezas distintas que hay ahora en las salidas, con cuántas hay y dónde. Si va en caja, cuenta la de dentro
-const MAXFI=12,enSalida=()=>S.lista.filter(c=>c.k=='salida'&&c.pz.length);
-function finales(){const M=new Map;for(const c of enSalida())for(const{it}of c.pz){const o=it.sin||it,k=JSON.stringify([(it.ru||o.ru||[]).map(r=>r.x+','+r.y).sort(),o.forma,o.tam,o.col||o.color,o.corte,o.rec,o.hu,o.ra,o.pf,o.cu&&[o.cu.b,o.cu.ops,o.cu.ma,o.cu.R],!!it.sin||!!it.caja]);let q=M.get(k);if(!q)M.set(k,q={it,o,n:0,en:new Map});if(q.it.bad&&!it.bad){q.it=it;q.o=o}q.n++;q.en.set(c.n,(q.en.get(c.n)||0)+1)}return[...M.values()]}
+const MAXFI=12,todoPz=c=>[...c.pz,...(c.vz||[]).flatMap(q=>q.l.map(it=>({it})))],enSalida=()=>S.lista.filter(c=>c.k=='salida'&&(c.pz.length||c.vz?.length));
+function finales(){const M=new Map;for(const c of enSalida())for(const{it}of todoPz(c)){const o=it.sin||it,k=JSON.stringify([(it.ru||o.ru||[]).map(r=>r.x+','+r.y).sort(),o.forma,o.tam,o.col||o.color,o.corte,o.rec,o.hu,o.ra,o.pf,o.cu&&[o.cu.b,o.cu.ops,o.cu.ma,o.cu.R],!!it.sin||!!it.caja]);let q=M.get(k);if(!q)M.set(k,q={it,o,n:0,en:new Map});if(q.it.bad&&!it.bad){q.it=it;q.o=o}q.n++;q.en.set(c.n,(q.en.get(c.n)||0)+1)}return[...M.values()]}
 // dos piezas son la misma si llevan los mismos equipos, color y caja y sus tres vistas coinciden (los trozos simétricos de un corte, por ejemplo)
 const mismas=(a,b)=>{const r=q=>[(q.it.ru||[]).map(p=>p.x+','+p.y).sort().join(';'),q.o.col||q.o.color,!!q.it.sin||!!q.it.caja,JSON.stringify(q.o.cu?.ma)].join('|');if(r(a)!=r(b))return false;const g=l=>l.map(e=>[e.im,...[e.o,e.a,e.b].flat().map(v=>v.toFixed(2))].join()).sort().join(';');return['alzado','planta','perfil'].every(n=>{const A=a.V[n],B=b.V[n],c=(x,y)=>Math.hypot(x[0]-y[0],x[1]-y[1])<.002&&Math.hypot(x[2]-y[2],x[3]-y[3])<.002,en=(L,M)=>L.every(s=>M.some(z=>c(s,z)||c([s[2],s[3],s[0],s[1]],z)));return g(A.g)==g(B.g)&&en(A.v,B.v)&&en(B.v,A.v)})};
 // qué ha hecho cada estación, en una línea
