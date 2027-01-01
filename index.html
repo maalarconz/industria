@@ -835,6 +835,16 @@ const DCAT={"Procesos de fabricación":"Processos de fabricació",
 "Todo el proceso en 3D":"Tot el procés en 3D",
 "Todo el proceso en 2D":"Tot el procés en 2D",
 "Planta completa":"Planta completa",
+"Trabajo ":"Treball ",
+"Nombres que ha tenido el cartel en este trabajo":"Noms que ha tingut el cartell en aquest treball",
+"Puesto por primera vez":"Posat per primera vegada",
+"Fichas creadas con él":"Fitxes creades amb ell",
+"… y {} anteriores":"… i {} anteriors",
+"{}, la última el {}":"{}, l’última el {}",
+"Ninguna":"Cap",
+"Aviso: alguien ha modificado o borrado el registro de este trabajo.":"Avís: algú ha modificat o esborrat el registre d’aquest treball.",
+"Registro modificado. ":"Registre modificat. ",
+"Trabajo con {} nombres: ":"Treball amb {} noms: ",
 "Sale en caja":"Surt en caixa",
 "Cotas":"Cotes",
 "Unidades en las salidas":"Unitats a les sortides",
@@ -2560,7 +2570,25 @@ const KEY='simproc1';
 let parr=false;const bloq=c=>!!c?.p.bloq&&!avanzado,TIENE=TR('tiene el bloqueo puesto');
 // por qué no se puede mover o eliminar un equipo; tampoco si es la casilla de un robot bloqueado
 const noMover=c=>{if(!c||avanzado)return'';if(bloq(c))return TR`«${c.n}» ${TIENE}: no se puede mover ni eliminar`;const r=S.lista.find(r=>r.k=='robot'&&bloq(r)&&[r.p.de,r.p.a].includes(c.x+','+c.y));return r?TR`«${r.n}» ${TIENE} y usa esta casilla: no se puede mover ni eliminar`:''};
-const full=()=>({tam:[W,H],lay:S.save(),prog:S.prog,on:S.on,...(parr?{parrilla:true}:{})}),persist=()=>{pideFotos();try{localStorage.setItem(KEY,JSON.stringify({...full(),runs}))}catch(e){}};
+// --- cada trabajo lleva un código y los nombres que han pasado por sus carteles. Se guarda cifrado y firmado junto con la planta
+const sha=(()=>{const K=[],I=[];for(let n=2;K.length<64;n++){let p=1;for(let d=2;d*d<=n;d++)if(n%d==0){p=0;break}if(p){const f=r=>{const v=n**r;return(v-Math.floor(v))*4294967296|0};if(I.length<8)I.push(f(1/2));K.push(f(1/3))}}
+ return u=>{const n=u.length,N=(n+72>>6)*64,b=new Uint8Array(N),w=new Int32Array(64),h=Int32Array.from(I);b.set(u);b[n]=128;const D=new DataView(b.buffer);D.setUint32(N-4,n*8);for(let o=0;o<N;o+=64){for(let i=0;i<16;i++)w[i]=D.getInt32(o+i*4);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=w[i-16]+w[i-7]+((a>>>7|a<<25)^(a>>>18|a<<14)^a>>>3)+((c>>>17|c<<15)^(c>>>19|c<<13)^c>>>10)|0}let[a,c,d,e,f,g,j,k]=h;for(let i=0;i<64;i++){const x=k+((f>>>6|f<<26)^(f>>>11|f<<21)^(f>>>25|f<<7))+(f&g^~f&j)+K[i]+w[i]|0,y=((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+(a&c^a&d^c&d)|0;k=j;j=g;g=f;f=e+x|0;e=d;d=c;c=a;a=x+y|0}[a,c,d,e,f,g,j,k].forEach((v,i)=>h[i]+=v)}const r=new Uint8Array(32),R=new DataView(r.buffer);h.forEach((v,i)=>R.setInt32(i*4,v));return r}})(),
+ u8=s=>new TextEncoder().encode(s),LLAVE='9f3c61d07be24a58',une8=(...l)=>{const r=new Uint8Array(l.reduce((s,a)=>s+a.length,0));let i=0;for(const a of l){r.set(a,i);i+=a.length}return r},
+ mezcla8=(d,s)=>{const r=d.slice();for(let i=0;i<d.length;i+=32){const k=sha(une8(u8(LLAVE+'c'+i+'.'),s));for(let j=0;j<32&&i+j<d.length;j++)r[i+j]^=k[j]}return r},firma8=(s,d,x)=>sha(une8(u8(LLAVE+'f'),s,d,sha(u8(x)))).slice(0,12),
+ cifra=(o,x)=>{const s=crypto.getRandomValues(new Uint8Array(8)),d=mezcla8(u8(JSON.stringify(o)),s);return btoa(String.fromCharCode(...une8(s,firma8(s,d,x))))+Array.from({length:Math.ceil(d.length/3000)},(_,i)=>btoa(String.fromCharCode(...d.slice(i*3000,i*3000+3000)))).join('')},
+ descifra=(t,x)=>{try{const u=Uint8Array.from(atob(t.slice(0,28)),c=>c.charCodeAt()),s=u.slice(0,8),d=Uint8Array.from(atob(t.slice(28)),c=>c.charCodeAt());return firma8(s,d,x).every((v,i)=>v==u[8+i])?JSON.parse(new TextDecoder().decode(mezcla8(d,s))):null}catch(e){return null}};
+// trab: c, código; l, nombres {n, t: cuándo se puso, p: fichas creadas, u: la última}; x, si alguien ha tocado o borrado el registro; v, si hay un cartel a medio escribir
+const REG=Symbol(),claveN=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(),fuera=new Set,mios=new Map,nuevoT=x=>({c:String(10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000),l:[],...(x?{x:1}:{})});
+let trab=nuevoT();const firmaDe=o=>JSON.stringify([o.tam,o.lay,o.prog]),
+ // junta dos registros del mismo trabajo sin perder ningún nombre
+ juntaR=(...L)=>{const M=new Map;for(const l of L)for(const q of l||[]){const k=claveN(q.n),a=M.get(k);if(fuera.has(k))continue;M.set(k,a?{n:a.n,t:Math.min(a.t,q.t),p:Math.max(a.p,q.p),u:Math.max(a.u,q.u)}:{...q})}const l=[...M.values()].sort((a,b)=>a.t-b.t),c=l.map(q=>claveN(q.n));
+  // un nombre sin ficha que luego se ha terminado de escribir («Ana» y después «Ana Ruiz») no cuenta como otro
+  return l.filter((q,i)=>q.p||!l.some((z,j)=>j!=i&&z.t>=q.t&&(c[j].startsWith(c[i]+' ')||z.t-q.t<12e4&&c[j]!=c[i]&&c[j].startsWith(c[i]))))},
+ otros=()=>{let m=null;try{m=descifra(localStorage.getItem(KEY+'r')||'','r')}catch(e){}return new Map(Array.isArray(m)?m:[])},
+ // las pestañas abiertas y las copias antiguas de un mismo trabajo comparten los nombres
+ registra=(t=trab)=>{const m=otros(),o=[m.get(t.c),mios.get(t.c)];t.l=juntaR(t.l,...o.map(a=>a?.l));if(o.some(a=>a?.x))t.x=1;mios.set(t.c,t);m.delete(t.c);if(t.l.length||t.x)m.set(t.c,{l:t.l,...(t.x?{x:1}:{})});for(const[k,a]of m)a.l=juntaR(a.l);try{localStorage.setItem(KEY+'r',cifra([...m].slice(-60),'r'))}catch(e){}return t},
+ leeReg=x=>{if(Array.isArray(x)||!x)return null;if(typeof x.reg=='string'){const t=descifra(x.reg,firmaDe(x));return t&&/^\d{8}$/.test(t.c)&&Array.isArray(t.l)?t:nuevoT(1)}return x.con?nuevoT(1):null};
+const full=()=>{const o={tam:[W,H],lay:S.save(),prog:S.prog,on:S.on,...(parr?{parrilla:true}:{})};return{...o,con:1,reg:cifra(trab,firmaDe(o))}},persist=()=>{pideFotos();try{localStorage.setItem(KEY,JSON.stringify({...full(),runs}))}catch(e){}};
 // nombres que tenían antes las estaciones: una planta guardada con ellos se abre con los de ahora
 const MAXNOM=32,NOMV={corte:'Corte',torneado:'Torneado',soldadura:'Soldadura',pintura:'Pintura',envasado:'Envasado',montaje:'Montaje'},nomHoy=(k,n)=>{const v=NOMV[k],s=v&&n.startsWith(v)?n.slice(v.length):null;return s!=null&&/^( (\d+|[A-Z]))?$/.test(s)?K[k].n+s:n};
 function check(a,W,H){if(!Array.isArray(a)||a.length>W*H)throw 0;const l=a.map(c=>{let[k,x,y,d,p,n]=c;if(k=='maquina')for(const[q,e]of[['envasado',/^envasad/i],['prensa',/^prensa/i],['soldadura',/^soldad/i],['fresadora',/^fresa/i],['taladro',/^taladr/i],['atornilladora',/^atornill/i],['corte',/^(cort|sierra)/i],['manipulador',/^manipul/i],['montaje',/^(montaje|ensambla)/i],['torneado',/^torn/i],['pintura',/^pint/i]])if(e.test(n))k=q;if(k=='maquina'){k='laser';if(!n||/^m[áa]quina$/i.test(n))n=K.laser.n}if(!Object.hasOwn(K,k)||!(x>=0&&x<W&&y>=0&&y<H)||x%1||y%1||![0,1,2,3].includes(d||0))throw 0;
@@ -2571,8 +2599,8 @@ function check(a,W,H){if(!Array.isArray(a)||a.length>W*H)throw 0;const l=a.map(c
 function checkProg(p,lay){const kd={sw:'sw'};for(const c of lay)if(c[0]!='cartel')kd[c[1]+','+c[2]]=c[0];const has=k=>Object.hasOwn(kd,k);
  const q1=q=>{if(!q||!has(q.c)||!MED[kd[q.c]].includes(q.m))return null;const n=NUM[q.m];return{c:q.c,m:q.m,op:q.op=='<='?'<=':'>=',v:n?Math.min(99999,Math.max(0,Math.round(+q.v)||0)):+q.v?1:0,t:Math.min(3600,Math.max(0,+q.t||0))}};
  return(Array.isArray(p)?p:[]).slice(0,30).map(q=>({a:q1(q?.a),b:q1(q?.b),j:q?.j=='o'?'o':'y',haz:q?.haz=='marcha'?'marcha':'parar',eq:q?.eq,fin:q1(q?.fin)})).filter(q=>q.a&&has(q.eq)&&!['salida','sw'].includes(kd[q.eq]))}
-const leer=x=>{const o=JSON.parse(JSON.stringify(Array.isArray(x)?{lay:x}:x)),tam=['W','H'].map((k,i)=>{const[a,b,d]=TAM[k],n=Math.round(+o.tam?.[i]);return n?Math.min(b,Math.max(a,n)):d}),lay=check(o.lay,...tam);return{tam,lay,prog:checkProg(o.prog,lay),on:o.on!==false,...(o.parrilla?{parrilla:true}:{}),...(typeof o.cartel=='string'?{cartel:limpiaCartel(o.cartel).trim(),cartelEn:Array.isArray(o.cartelEn)&&[0,1].every(i=>Number.isInteger(o.cartelEn[i])&&o.cartelEn[i]>=0&&o.cartelEn[i]<tam[i])?o.cartelEn.slice(0,2):null}:{})}};
-function load(x,warm=true){const o=leer(x),lay=o.lay;[W,H]=o.tam;parr=!!o.parrilla;S=mkSim(lay,7,o.prog,o.on);S.ficha=true;if(o.cartel){const[x,y]=o.cartelEn&&!S.at(...o.cartelEn)?o.cartelEn:huecoCartel(S,W,H);if(x>=0)S.put(mkCell('cartel',x,y,0,{txt:o.cartel}))}endereza();if(warm&&lay.length){S.run(180);S.zero();S.run(600)}sel=null;abierta=-1;insp();fit();drawProg();stats();persist();verTam()}
+const leer=x=>{const reg=x?.[REG]!==undefined?x[REG]:leeReg(x),o=JSON.parse(JSON.stringify(Array.isArray(x)?{lay:x}:x)),tam=['W','H'].map((k,i)=>{const[a,b,d]=TAM[k],n=Math.round(+o.tam?.[i]);return n?Math.min(b,Math.max(a,n)):d}),lay=check(o.lay,...tam);return{[REG]:reg,tam,lay,prog:checkProg(o.prog,lay),on:o.on!==false,...(o.parrilla?{parrilla:true}:{}),...(typeof o.cartel=='string'?{cartel:limpiaCartel(o.cartel).trim(),cartelEn:Array.isArray(o.cartelEn)&&[0,1].every(i=>Number.isInteger(o.cartelEn[i])&&o.cartelEn[i]>=0&&o.cartelEn[i]<tam[i])?o.cartelEn.slice(0,2):null}:{})}};
+function load(x,warm=true){const o=leer(x),lay=o.lay,era=o[REG];trab=era?registra(era):nuevoT();[W,H]=o.tam;parr=!!o.parrilla;S=mkSim(lay,7,o.prog,o.on);S.ficha=true;if(o.cartel){const[x,y]=o.cartelEn&&!S.at(...o.cartelEn)?o.cartelEn:huecoCartel(S,W,H);if(x>=0)S.put(mkCell('cartel',x,y,0,{txt:o.cartel}))}endereza();if(warm&&lay.length){S.run(180);S.zero();S.run(600)}sel=null;abierta=-1;insp();fit();drawProg();stats();persist();verTam();if(era===null||era?.v)apunta()}
 // Al colocar un robot se le propone una cinta de origen y otra que no sea de la misma línea
 function autoRobot(r){const linea=c=>{const v=new Set([c]),q=[c];while(q.length){const a=q.pop();for(const b of S.lista)if(!v.has(b)&&(S.exits(a).some(d=>S.valid(a,d)&&S.next(a,d)==b)||S.exits(b).some(d=>S.valid(b,d)&&S.next(b,d)==a))){v.add(b);q.push(b)}}return v};
  const cs=S.lista.filter(c=>c.k=='cinta'&&llega(r,c)).map(c=>{const l=linea(c);return{c,l,f:[...l].some(o=>o.k=='fuente'),fin:S.falta(c),q:(r.x-c.x)**2+(r.y-c.y)**2}});
@@ -3450,7 +3478,13 @@ $('reglas').onchange=e=>{const id=e.target.id,v=e.target.value;if(!id.startsWith
 // Lo que lleva la clase «solo-avz» (programar, comparar turnos, guardar y abrir) solo se ve en ese modo.
 const HUELLAS=['b1c8b35ca1049d53a7e173b8cc96904a6b38d32962ee8235011ec896bf03269c','4a85d7e0c48c18a03058f1d019ceaa943337debe38865f78b615bc3669f7ca64'];
 let avanzado=false,bajar=window.claude?.use?.('downloads');const oculto=v=>/^\s*[*＊∗]/.test(v);
-async function esClave(t){try{t=t.replace(/^\s*[*＊∗]/,'').trim().toLowerCase();if(!t)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return HUELLAS.includes([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(_){return false}}
+async function esClave(t){try{t=t.replace(/^\s*[*＊∗]/,'').trim().toLowerCase();if(!t)return false;return HUELLAS.includes([...sha(u8(t))].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(_){return false}}
+// una palabra clave nunca se apunta: ni sola, ni con más texto, ni con asterisco. Si antes se quedó a medias en un cartel, también se olvida
+async function conClave(t){if(oculto(t)||await esClave(t))return true;for(const p of t.split(/[\s,.;:·_\/|+()-]+/))if(p&&await esClave(p))return true;return false}
+function olvida(t){const k=claveN(t.replace(/^\s*[*＊∗]/,''));for(const l of[trab,...mios.values(),...otros().values()].map(a=>a.l))for(const q of l){const c=claveN(q.n);if(k.startsWith(c)||c.includes(k))fuera.add(c)}trab.l=juntaR(trab.l);trab.v=0;registra();persist()}
+// apunta los nombres que hay ahora en los carteles. Con ficha, cuenta que se ha creado un PDF con ellos
+async function apunta(ficha){const t=trab,L=await nombresL(),ya=Date.now();for(const n of L){const k=claveN(n);if(!k||fuera.has(k))continue;let q=t.l.find(q=>claveN(q.n)==k);if(!q)t.l.push(q={n,t:ya,p:0,u:0});if(ficha){q.n=n;q.p++;q.u=ya}}
+ t.v=0;registra(t);if(t==trab)persist();return L}
 function setAvanzado(v){const cambia=v!=avanzado;avanzado=v;document.body.classList.toggle('avanzado',v);$('avz').hidden=!v;if(!v&&abierta>=0){abierta=-1;drawProg()}ajustaProg();if(v)pideFotos();if(cambia&&S){if(!v&&(parr||S.lista.some(bloq))){hist=[];verUndo()}verTam();insp()}}
 $('saliravz').onclick=()=>setAvanzado(false);
 // si el texto empieza por «*», el campo pasa a ser de contraseña, como en polipastos: así el teclado del móvil tampoco lo muestra en sus sugerencias
@@ -3458,9 +3492,9 @@ const tapa=(v,o)=>{v.classList.toggle('oculto',o);const t=o?'password':'text';if
 // panel del cartel: el texto se ve mientras se escribe. La palabra clave no se queda: el cartel vuelve a lo que decía y, si estaba vacío, se quita
 let pendiente=null;
 function editaCartel(c,el){const v=$('p-txt');let antes=c.p.txt,marcado=false;const vivo=()=>S.at(c.x,c.y)==c,vuelve=()=>{if(marcado){marcado=false;hist.pop();verUndo()}c.p.txt=antes;persist()};
- el.oninput=()=>{vista=null;const o=oculto(v.value);tapa(v,o);if(o){if(marcado)vuelve();return}if(!marcado){mark();marcado=true}c.p.txt=limpiaCartel(v.value);persist()};
- let vista=null;const confirma=()=>{const t=v.value;if(t.trim()==antes.trim()||t===vista)return;vista=t;esClave(t).then(k=>{if(k){if(vivo()){vuelve();if(!antes.trim()){S.del(c.x,c.y);if(sel==c)sel=null;edited(true)}insp()}setAvanzado(true)}
-  else if(oculto(t)){v.value=antes;tapa(v,false);$('msg').textContent=TR('Palabra no reconocida')}else{antes=c.p.txt;marcado=false}})};el.onchange=v.onblur=confirma;pendiente=confirma;
+ el.oninput=()=>{vista=null;const o=oculto(v.value);tapa(v,o);if(o){if(marcado)vuelve();return}if(!marcado){mark();marcado=true}c.p.txt=limpiaCartel(v.value);trab.v=1;persist()};
+ let vista=null;const confirma=()=>{const t=v.value;if(t.trim()==antes.trim()||t===vista)return;vista=t;esClave(t).then(k=>{if(k){olvida(t);if(vivo()){vuelve();if(!antes.trim()){S.del(c.x,c.y);if(sel==c)sel=null;edited(true)}insp()}setAvanzado(true)}
+  else if(oculto(t)){v.value=antes;tapa(v,false);$('msg').textContent=TR('Palabra no reconocida')}else{antes=c.p.txt;marcado=false;apunta()}})};el.onchange=v.onblur=confirma;pendiente=confirma;
  el.onkeydown=e=>{if(e.target==v&&e.key=='Enter')v.blur()};
  el.onclick=e=>{const i=e.target.id;if(i=='mover')aMover();else if(i=='girar')turn();else if(i=='quitar')kill()}}
 
@@ -3526,7 +3560,8 @@ function fotoPlanta(tres,w=1100,h=706,e=1.5){const v=[VW,VH,iso,zoom,pan,V.f,sel
  finally{[VW,VH,iso,zoom,pan,V.f,sel,edit,mover,pov,tool,ptr]=v;if(g3)g3.talla(VW,VH);vuelve()}}
 const respira=()=>new Promise(r=>setTimeout(r,0));
 async function fichaPdf(nombre,avisa){const F=[];let mas=0;for(const q of finales()){if(F.length>=MAXFI){mas++;continue}q.V=vistasDe(q.o);await respira();const f=F.find(f=>mismas(f,q));if(!f){F.push(q);continue}f.n+=q.n;for(const[n,k]of q.en)f.en.set(n,(f.en.get(n)||0)+k);if(f.it.bad&&!q.it.bad){f.it=q.it;f.o=q.o;f.V=q.V}}if(!F.length)return null;const P=hazPdf(),hoy=new Date().toLocaleDateString('es-ES'),X0=15,AN=180;let nf0=0;
- const cab=(nom,dch)=>{P.hoja();P.foto('logo',()=>LOGOJ,X0,11,16,16*LOGO_H);P.texto(X0+21,16.5,TR('Ficha pieza final'),17,{b:1});P.texto(X0+21,22.5,nombre,12,{b:1,w:130,col:'#1b4fa0'});P.texto(X0+21,27.3,nom,9.5,{w:130,col:'#4b5a72'});P.texto(X0+AN,16.5,dch,11,{b:1,al:'d'});P.texto(X0+AN,22.5,hoy,9.5,{al:'d',col:'#4b5a72'});P.lineas([[X0,30.5,X0+AN,30.5]],.6,'#1b4fa0')};
+ const codigo=trab.c.slice(0,4)+' '+trab.c.slice(4),pasan=trab.l.map(q=>q.n);
+ const cab=(nom,dch)=>{P.hoja();P.foto('logo',()=>LOGOJ,X0,11,16,16*LOGO_H);P.texto(X0+21,16.5,TR('Ficha pieza final'),17,{b:1});P.texto(X0+21,22.5,nombre,12,{b:1,w:130,col:'#1b4fa0'});P.texto(X0+21,27.3,nom,9.5,{w:130,col:'#4b5a72'});P.texto(X0+AN,16.5,dch,11,{b:1,al:'d'});P.texto(X0+AN,22.5,hoy,9.5,{al:'d',col:'#4b5a72'});P.texto(X0+AN,27.3,TR('Trabajo ')+codigo,9.5,{b:1,al:'d'});P.lineas([[X0,30.5,X0+AN,30.5]],.6,'#1b4fa0')};
  for(const q of F){q.ru=porEquipo(q.it.ru||q.o.ru||[]);q.nom=[...new Set(q.ru.filter(p=>p.c.k=='fuente').map(p=>nomPieza(p.c.out)))].join(' + ')||TR('Pieza');q.en=[...q.en].map(([n,k])=>`${n} (${k})`).join(', ')}
  const pieza=i=>TR`Pieza ${i+1} de ${F.length}`;
  // alzado arriba a la izquierda, planta debajo, perfil izquierdo a la derecha. En el hueco que queda va la perspectiva, con los datos debajo del recuadro, o solo los datos. Devuelve dónde acaba
@@ -3544,24 +3579,30 @@ async function fichaPdf(nombre,avisa){const F=[];let mas=0;for(const q of finale
   if(persp){const x=x0+aw+12,y=yb+15;persp(x,y,X0+AN-4-x,Y1-6-y);datos(X0,Y1,[[TR('Escala'),es,0,0,24],[TR('Cotas'),TR('en mm'),24,0,24],[un,String(q.n),48,0,38],[TR('Salida'),q.en,86,0,66],[TR('Sistema europeo'),'',152,0,28]]);simb(X0+162,Y1+8.8);return Y1+13}
   const x=X0+AN-66,y=Y1-43;datos(x,y,[[TR('Escala'),es,0,0,31],[TR('Cotas'),TR('en mm'),31,0,31],[un,String(q.n),0,13,31],[TR('Sistema europeo'),'',31,13,31],[TR('Salida'),q.en,0,26,62]]);simb(x+43,y+22);return Y1};
  // 1. todas las piezas, cada una en su hoja: vistas y perspectiva juntas
- for(const[i,q]of F.entries()){avisa?.(i+1,F.length);await respira();const{o,it}=q;cab(q.nom,pieza(i));vistas(q,(x,y,W,H)=>{const s=Math.min(W,H/.78),a=s*.94,b=a*.78,px=x+(W-a)/2,py=y+4+Math.max(0,(H-4-b)/2);P.texto(x+W/2,y+2,TR('Perspectiva'),8,{al:'c',col:'#4b5a72'});P.foto('p'+i,()=>fotoPi(o,900,702,nombre),px,py,a,b);
-  if(it.sin||it.caja){const c=a*.34;P.foto('c'+i,()=>fotoPi({...it,cu:it.cu},420,328),px+a-c-1.5,py+b-c*.78-1.5,c,c*.78);P.rect(px+a-c-1.5,py+b-c*.78-1.5,c,c*.78,{col:'#1b4fa0'});P.rect(px+a-c-1.5,py+b-c*.78-6,c,4.5,{f:'#1b4fa0'});P.texto(px+a-c/2-1.5,py+b-c*.78-2.8,TR('Sale en caja'),7.5,{al:'c',col:'#ffffff'})}})}
+ for(const[i,q]of F.entries()){avisa?.(i+1,F.length);await respira();const{o,it}=q;cab(q.nom,pieza(i));const Y2=vistas(q,(x,y,W,H)=>{const s=Math.min(W,H/.78),a=s*.94,b=a*.78,px=x+(W-a)/2,py=y+4+Math.max(0,(H-4-b)/2);P.texto(x+W/2,y+2,TR('Perspectiva'),8,{al:'c',col:'#4b5a72'});P.foto('p'+i,()=>fotoPi(o,900,702,nombre),px,py,a,b);
+  if(it.sin||it.caja){const c=a*.34;P.foto('c'+i,()=>fotoPi({...it,cu:it.cu},420,328),px+a-c-1.5,py+b-c*.78-1.5,c,c*.78);P.rect(px+a-c-1.5,py+b-c*.78-1.5,c,c*.78,{col:'#1b4fa0'});P.rect(px+a-c-1.5,py+b-c*.78-6,c,4.5,{f:'#1b4fa0'});P.texto(px+a-c/2-1.5,py+b-c*.78-2.8,TR('Sale en caja'),7.5,{al:'c',col:'#ffffff'})}});
+  // en la primera hoja, los nombres que ha tenido el cartel desde que empezó el trabajo
+  if(!i){let y=Y2+11;const cu=v=>new Date(v).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',',''),cabe=Math.max(1,Math.floor((277-y-10)/6)),l=trab.l.length>cabe?trab.l.slice(-cabe+1):trab.l;P.texto(X0,y,TR('Nombres que ha tenido el cartel en este trabajo'),12.5,{b:1});y+=6;
+   for(const[x,s]of[[0,TR('Nombre')],[82,TR('Puesto por primera vez')],[122,TR('Fichas creadas con él')]])P.texto(X0+x,y,s,7.5,{col:'#4b5a72'});P.lineas([[X0,y+1.6,X0+AN,y+1.6]],.25,'#9aa5b5');y+=6;if(l!=trab.l){P.texto(X0,y,TR`… y ${trab.l.length-l.length} anteriores`,9.5,{col:'#4b5a72'});y+=6}
+   for(const q of l){P.texto(X0,y,q.n,10,{b:1,w:80});P.texto(X0+82,y,cu(q.t),9.5);P.texto(X0+122,y,q.p?TR`${q.p}, la última el ${cu(q.u)}`:TR('Ninguna'),9.5,{w:58});y+=6}
+   if(trab.x)P.texto(X0,y+1,TR('Aviso: alguien ha modificado o borrado el registro de este trabajo.'),10,{b:1})}}
  // 2. todo el proceso, en 3D y en 2D
  {await respira();cab(TR('Todo el proceso'),TR('Planta completa'));let y=38.5;for(const[k,tit]of[['3',TR('Todo el proceso en 3D')],['2',TR('Todo el proceso en 2D')]]){P.texto(X0,y,tit,12.5,{b:1});P.foto('pl'+k,()=>k=='3'?fotoPlanta(true):fotoPlanta(false,1400,899,1.2),X0,y+3,AN,AN*706/1100);y+=3+AN*706/1100+7;await respira()}}
  // 3. pieza a pieza, otra vez sus vistas con las estaciones por las que ha pasado
  for(const[i,q]of F.entries()){avisa?.(i+1,F.length);await respira();const ru=q.ru,cb=s=>cab(q.nom+(s?TR(' (continuación)'):''),pieza(i));cb();
   let y=vistas(q)+9;const tit=t=>P.texto(X0,y,t,12.5,{b:1});tit(TR('Estaciones por las que ha pasado'));if(!ru.length)P.texto(X0,y+7,TR('Esta pieza ya estaba en la salida antes de empezar a apuntar su recorrido.'),9.5);y+=4;let col=0;
   for(const[j,p]of ru.entries()){if(!col&&y+52>286){cb(1);y=39;tit(TR('Estaciones por las que ha pasado'));y+=4}const x=X0+col*61.5,W=57,H=43,c=p.c;P.foto('e'+(nf0++),()=>fotoEst(c),x,y,W,H);if(c.k=='fuente'&&c.out)P.foto('o'+nf0,()=>fotoPi(c.out,300,234),x+W-20,y+H-15.6,20,15.6),P.rect(x+W-20,y+H-15.6,20,15.6);P.rect(x,y,W,H);P.rect(x,y,7,7,{f:'#1b4fa0'});P.texto(x+3.5,y+5,j+1,10,{b:1,al:'c',col:'#ffffff'});P.texto(x,y+H+4.5,p.n+(p.v>1?` (×${p.v})`:''),9.5,{b:1,w:W-10});P.texto(x+W,y+H+4.5,COL[p.x]+(p.y+1),8.5,{al:'d',col:'#4b5a72'});P.texto(x,y+H+8.6,hechoPor(c),8.5,{w:W,col:'#4b5a72'});if(++col>2){col=0;y+=57}if(j%3==2)await respira()}}
- const n=P.hojas();for(let i=0;i<n;i++){P.en(i);P.texto(X0,290,TR('IES S’Arenal · Procesos de fabricación'),8,{col:'#4b5a72'});P.texto(X0+AN,290,TR`Página ${i+1} de ${n}`,8,{al:'d',col:'#4b5a72'});if(mas&&i==n-1)P.texto(105,290,TR`Hay ${plural(mas,TR('pieza distinta'),TR('piezas distintas'))} más`,8,{al:'c',col:'#4b5a72'})}
+ const n=P.hojas();for(let i=0;i<n;i++){P.en(i);if(pasan.length>1||trab.x){const t=(trab.x?TR('Registro modificado. '):'')+(pasan.length>1?TR`Trabajo con ${pasan.length} nombres: `+pasan.join(' > '):'');P.texto(X0,294,t,8.5,{b:1,w:AN})}P.texto(X0,290,TR('IES S’Arenal · Procesos de fabricación'),8,{col:'#4b5a72'});P.texto(X0+AN,290,TR`Página ${i+1} de ${n}`,8,{al:'d',col:'#4b5a72'});if(mas&&i==n-1)P.texto(105,290,TR`Hay ${plural(mas,TR('pieza distinta'),TR('piezas distintas'))} más`,8,{al:'c',col:'#4b5a72'})}
  return P.fin()}
 let LOGOJ='';{const i=new Image;i.onload=()=>{LOGOJ=fotoJ(500,Math.round(500*LOGO_H),g=>{g.drawImage(i,0,0,500,500*LOGO_H);g.globalCompositeOperation='source-in';g.fillStyle='#14233f';g.fillRect(0,0,500,500)},'#ffffff',.9)};i.src=LOGO_IES}
 const verFicha=()=>{const b=$('ficha');if(!b.disabled)b.hidden=!hecha&&!enSalida().length};
 // el iPhone solo deja compartir justo después de tocar: si se ha tardado en crearla, se guarda con un segundo toque
 let hecha=null;const daFicha=async()=>{const[u,n]=hecha;hecha=await baja(u,n,'application/pdf',TR('Ficha en PDF'),TR('Ficha'),true)=='toca'?[u,n]:null;$('ficha').textContent=hecha?TR('Guardar la ficha'):TR('Ficha pieza final');if(hecha)diFich(TR('La ficha está lista. Toca «Guardar la ficha»'));verFicha()};
 // la ficha lleva el nombre de quien la hace: hace falta un cartel con texto. No valen los que tienen el bloqueo puesto, que son del ejercicio
-async function nombres(){const l=[];for(const c of S.lista)if(c.k=='cartel'&&!c.p.bloq){const t=c.p.txt.trim().replace(/\s+/g,' ').normalize('NFC');if(t&&!l.includes(t)&&!await esClave(t))l.push(t)}return l.join(' · ')}
+async function nombresL(){const l=[];for(const c of S.lista)if(c.k=='cartel'&&!c.p.bloq){const t=c.p.txt.trim().replace(/\s+/g,' ').normalize('NFC');if(t&&!l.includes(t)&&!await conClave(t))l.push(t)}return l}
+const nombres=async()=>(await nombresL()).join(' · ');
 let pideN=false;function pideNombre(){const c=S.lista.find(c=>c.k=='cartel'&&!c.p.bloq);if(!edit)setEdit(true);if(c){sel=c;sinProg();insp();$('p-txt')?.focus();diFich(TR('Para crear la ficha, escribe tu nombre en el cartel'))}else{pideN=true;setTool('cartel');diFich(TR('Para crear la ficha hace falta un cartel con tu nombre: toca una casilla libre y escríbelo'))}}
-$('ficha').onclick=async()=>{const b=$('ficha');if(b.disabled)return;if(hecha)return daFicha();if(!enSalida().length)return;const nombre=await nombres();if(!nombre)return pideNombre();b.disabled=true;const ini=b.textContent,seguia=play;if(seguia)setPlay(false);try{await respira();const u=await fichaPdf(nombre,(i,n)=>{b.textContent=n>1?TR`Preparando ${i} de ${n}…`:TR('Preparando…')});if(u){hecha=[new Blob([u],{type:'application/pdf'}),nomFich(TR('ficha-pieza-final-')+(nombre.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-|-$/g,'')||TR('alumno')),'pdf')];await daFicha()}}catch(e){console.warn('Ficha:',e);hecha=null;diFich(TR('No se ha podido crear la ficha'))}finally{if(!hecha)b.textContent=ini;b.disabled=false;if(seguia)setPlay(true);verFicha()}};
+$('ficha').onclick=async()=>{const b=$('ficha');if(b.disabled)return;if(hecha)return daFicha();if(!enSalida().length)return;const nombre=await nombres();if(!nombre)return pideNombre();b.disabled=true;const ini=b.textContent,seguia=play;if(seguia)setPlay(false);try{await apunta(true);await respira();const u=await fichaPdf(nombre,(i,n)=>{b.textContent=n>1?TR`Preparando ${i} de ${n}…`:TR('Preparando…')});if(u){hecha=[new Blob([u],{type:'application/pdf'}),nomFich(TR('ficha-pieza-final-')+(nombre.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-|-$/g,'')||TR('alumno')),'pdf')];await daFicha()}}catch(e){console.warn('Ficha:',e);hecha=null;diFich(TR('No se ha podido crear la ficha'))}finally{if(!hecha)b.textContent=ini;b.disabled=false;if(seguia)setPlay(true);verFicha()}};
 
 // --- comparación de turnos
 function diff(a,b,A,B){if(!a)return B.prog.length?(B.on?TR('Con programa'):TR('Con el programa apagado')):TR('Planta de partida');[a,b]=[a,b].map(l=>l.filter(c=>c[0]!='cartel'));const key=l=>l.map(c=>c.slice(0,4).join()).sort().join(';');if(key(a)!=key(b))return TR('Cambio en el trazado');const o=[];if(A.on!=B.on)o.push(B.on?TR('Programa encendido'):TR('Programa apagado'));else if(JSON.stringify(A.prog)!=JSON.stringify(B.prog))o.push(TR('Cambio en el programa'));
@@ -3675,10 +3716,10 @@ const hot=window.claude?.hot;hot?.snapshot?.(()=>(S?{...full(),runs}:{}));
 const u=new URLSearchParams(location.search),ej=(u.get('ejercicio')||u.get('f')||u.get('r')||[...u].find(a=>a[0]&&!a[1])?.[0]||'').trim().replace(/\.json$/i,'').normalize('NFC');
 // la palabra «new» abre la parrilla vacía y se quita de la dirección, para que al refrescar siga el trabajo actual. Lo que hubiera se recupera con «Deshacer»
 if(vuelta){start();repon(vuelta)}
-else if(/^new$/i.test(ej)){let hay=false;try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s?.lay?.length){hist.push(JSON.stringify(leer(s)));hay=true}}catch(e){}
+else if(/^new$/i.test(ej)){let hay=false;try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s?.lay?.length){leer(s);hist.push(JSON.stringify(s));hay=true}}catch(e){}
  try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+location.hash)}catch(e){}start({lay:[]});verUndo();$('msg').textContent=TR('Parrilla vacía.')+(hay?TR(' Para recuperar lo que tenías, pulsa «Deshacer» antes de refrescar.'):'')}
 else if(ej)(async()=>{let d;const no=m=>{start();$('msg').textContent=m};if(!/^[\w\-. áéíóúñüÁÉÍÓÚÑÜ]+$/.test(ej)||ej.includes('..'))return no(TR('Ese nombre de ejercicio no es válido'));
- try{const q=await fetch('ejercicios/'+encodeURIComponent(ej)+'.json',{cache:'no-store'});if(!q.ok)return no(TR('No se ha encontrado el ejercicio «')+ej+'»');d=await q.json();if(Array.isArray(d))d={lay:d};leer(d)}catch(e){return no(d?TR('El fichero «')+ej+TR('» no es una planta del simulador'):TR('No se ha podido leer el ejercicio «')+ej+'»')}
+ try{const q=await fetch('ejercicios/'+encodeURIComponent(ej)+'.json',{cache:'no-store'});if(!q.ok)return no(TR('No se ha encontrado el ejercicio «')+ej+'»');d=await q.json();if(Array.isArray(d))d={lay:d};d[REG]=0;leer(d)}catch(e){return no(d?TR('El fichero «')+ej+TR('» no es una planta del simulador'):TR('No se ha podido leer el ejercicio «')+ej+'»')}
  start(d);if(u.get('r'))try{history.replaceState(null,'',location.pathname.replace(/[^/]*$/,'')+encodeURIComponent(ej)+location.hash)}catch(e){}})();
 else hot?.ready?hot.ready(start):start(hot?.data);
 document.fonts?.ready.then(icons);
