@@ -31,7 +31,7 @@ button:disabled{opacity:.45}
 .zoom{position:absolute;left:10px;right:10px;bottom:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:none}.zoom button{pointer-events:auto}.zoom .seg[hidden]{display:none}.zoom .seg button{width:auto;padding:0 12px;font-size:14px}.top .zoom .seg [aria-pressed=true]{background:#fff!important}.zoom button{width:44px;padding:0;font-size:20px;background:#17448c!important}
 .zoom :is(#vista,#irpov){font-size:14px}.zoom #irpov{width:auto;padding:0 12px;font-weight:600}
 #pov{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none;cursor:crosshair}#pov[hidden]{display:none}#pov.mano{cursor:grab}
-body.pov{overflow:hidden}body.pov .view{position:fixed;inset:0;height:auto;z-index:60;background:#0d2146}body.pov .view>:is(.zoom,#msg,#avz){display:none}
+body.pov{overflow:hidden}body.pov .view{position:fixed;inset:0;height:auto;z-index:60;background:#0d2146}body.pov .view>:is(.zoom,#msg,#avz){display:none}body.pov #cv{visibility:hidden}
 #pov .pvt{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;justify-content:space-between;pointer-events:none}
 #pov .pvb{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}#pov button{pointer-events:auto;background:#12326ecc;border-color:#ffffff59}#pov button[aria-pressed=true]{background:#fff;color:#1b4fa0}
 #pov p{margin:0;background:#0c2450cc;color:#fff;border-radius:6px;padding:7px 12px;font-size:15px;line-height:1.3}#pov p:empty{display:none}#pvq b{display:block;font-size:18px}
@@ -56,7 +56,7 @@ body:not(.avanzado) .solo-avz{display:none!important}
 </style>
 <div class="top" id="top">
  <div class="w hd"><h1>Procesos de fabricación</h1>
-  <select id="preset" aria-label="Cargar un ejemplo"><option value="">Cargar ejemplo…</option><option value="tod">Todas las estaciones de trabajo</option><option value="pro">Mecanizado con programa de control</option><option value="mec">Mecanizado con cuello de botella</option><option value="tor">Torneado: piezas a partir de un dibujo</option><option value="ato">Taladro y atornilladora</option><option value="pre">Prensa: embutir y troquelar</option><option value="las">Cortadora láser: figuras y forma libre</option><option value="uni">Cómo funciona el montaje</option><option value="mon">Montaje, soldadura y control</option><option value="cla">Clasificación por tipo</option><option value="frm">Piezas de varias formas, taladros y fresado</option><option value="man">Manipulador: trabajar varias caras</option><option value="gir">Manipulador: cada pieza en una posición</option><option value="niv">Montaje por niveles</option><option value="rob">Robot entre dos cintas</option><option value="par">Dos prensas en paralelo</option><option value="nul">Planta vacía</option></select><div class="seg" id="idi" role="group" aria-label="Idioma"><button data-i="es" lang="es" aria-pressed="true" aria-label="Español">ES</button><button data-i="ca" lang="ca" aria-pressed="false" aria-label="Català">CAT</button></div><button type="button" id="usuario" hidden>Entrar</button></div>
+  <div class="sels"><select id="preset" aria-label="Cargar un ejemplo"><option value="">Cargar ejemplo…</option><option value="tod">Todas las estaciones de trabajo</option><option value="pro">Mecanizado con programa de control</option><option value="mec">Mecanizado con cuello de botella</option><option value="tor">Torneado: piezas a partir de un dibujo</option><option value="ato">Taladro y atornilladora</option><option value="pre">Prensa: embutir y troquelar</option><option value="las">Cortadora láser: figuras y forma libre</option><option value="uni">Cómo funciona el montaje</option><option value="mon">Montaje, soldadura y control</option><option value="cla">Clasificación por tipo</option><option value="frm">Piezas de varias formas, taladros y fresado</option><option value="man">Manipulador: trabajar varias caras</option><option value="gir">Manipulador: cada pieza en una posición</option><option value="niv">Montaje por niveles</option><option value="rob">Robot entre dos cintas</option><option value="par">Dos prensas en paralelo</option><option value="nul">Planta vacía</option></select><div class="seg" id="idi" role="group" aria-label="Idioma"><button data-i="es" lang="es" aria-pressed="true" aria-label="Español">ES</button><button data-i="ca" lang="ca" aria-pressed="false" aria-label="Català">CAT</button></div></div><button type="button" id="usuario" hidden>Entrar</button></div>
  <div class="taller">
  <div class="pal" id="pal" role="group" aria-label="Equipos"></div>
  <div class="view"><canvas id="gl" aria-hidden="true"></canvas><canvas id="cv" aria-label="Plano de la planta. Toca una casilla para seleccionar o colocar un equipo."></canvas><p id="msg" aria-live="polite"></p><p id="avz" role="status" hidden>Modo avanzado <button type="button" id="saliravz">Salir</button></p>
@@ -105,11 +105,11 @@ body:not(.avanzado) .solo-avz{display:none!important}
 @media(min-width:860px){.prg{flex:none;width:clamp(330px,31vw,420px);height:var(--alto);border-radius:8px 0 0 8px}}
 /* en pantalla grande, los ajustes y los resultados van en un panel a la derecha de la planta; en el móvil siguen debajo */
 .lado{display:none}
-@media(min-width:1000px){.lado{display:block;flex:none;width:clamp(340px,29vw,440px);height:var(--alto);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--bg);color:var(--ink);border-radius:8px 0 0 8px;margin-left:10px}.lado .main{display:block;max-width:none;margin:0;padding:18px 20px 24px}.lado .main>section+section{border-top:1px solid var(--line);margin-top:28px;padding-top:24px}.lado .kpi{grid-template-columns:1fr 1fr}
- .taller{--alto:clamp(440px,calc(100vh - 176px),1200px)}.ed .taller{--alto:clamp(440px,calc(100vh - 234px),1200px)}.cmp{border-top:0}.top>.w{max-width:none;padding-inline:20px}.hd #preset{margin-left:auto}}
+@media(min-width:1000px){.lado,.sels{flex:none;width:clamp(340px,29vw,440px)}.sels{display:flex;gap:10px;margin-left:auto}.sels #preset{flex:1}.lado{display:block;height:var(--alto);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--bg);color:var(--ink);border-radius:8px;margin:0 20px 0 10px}.lado .main{display:block;max-width:none;margin:0;padding:18px 20px 24px}.lado .main>section+section{border-top:1px solid var(--line);margin-top:28px;padding-top:24px}.lado .kpi{grid-template-columns:1fr 1fr}
+ .taller{--alto:clamp(440px,calc(100vh - 176px),1200px)}.ed .taller{--alto:clamp(440px,calc(100vh - 234px),1200px)}.cmp{border-top:0}.top>.w{max-width:none;padding-inline:20px}}
 @media(min-width:1000px) and (max-width:1299px){.pal{width:104px;grid-template-columns:1fr}}
 @media(min-width:1000px) and (max-width:1499px){.conprog .lado{display:none}}
-@media(max-width:999px){.hd #preset{flex:1 1 0;min-width:180px}#usuario{max-width:42vw}}
+@media(max-width:999px){.sels{display:contents}.hd #preset{flex:1 1 0;min-width:180px}#usuario{max-width:42vw}}
 @media(max-width:600px){.ed .zoom .seg{width:100%;justify-content:flex-end}.tam{gap:8px 14px}.tam>div{gap:4px}.tam button{width:42px}}
 @media(max-width:859px){.prg{position:fixed;inset:0 0 0 auto;width:min(90vw,420px);z-index:9;box-shadow:-6px 0 30px #0009}}
 .rg{border-top:1px solid var(--line);padding:16px 0}.rg>p{margin:0;font-weight:500;font-size:16px;line-height:1.4}
@@ -1776,6 +1776,13 @@ function crea3D(T,lienzo,{still,colorDe,cintaDe,mezcla,luces}){
 const T3=T;
 const R=new T.WebGLRenderer({canvas:lienzo,antialias:true,alpha:true,powerPreference:'high-performance'});
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.08;R.setClearColor(0,0);
+// sombras más baratas con el mismo resultado: no se calculan en las caras que no miran a la luz, que ya están a oscuras,
+// y de los 16 puntos del borde suavizado se leen 8; los demás, solo si esos 8 no coinciden, es decir, en el borde de una sombra
+{const C=T.ShaderChunk,a=C.shadowmap_pars_fragment,i=a.indexOf('defined( SHADOWMAP_TYPE_PCF_SOFT )'),j=a.indexOf('shadow = (',i),k=a.indexOf('( 1.0 / 9.0 );',j),L='directLight.visible && receiveShadow )';
+ if(i>0&&j>i&&k>j&&a.slice(i,k).includes('uv -= f * texelSize;')&&C.lights_fragment_begin.includes(L)){const p=(x,y)=>`texture2DCompare(shadowMap,uv+vec2(${x}.,${y}.)*texelSize,shadowCoord.z)`;
+  C.shadowmap_pars_fragment=a.slice(0,j)+`float e0=${p(-1,-1)},e1=${p(2,-1)},e2=${p(-1,2)},e3=${p(2,2)},c0=${p(0,0)},c1=${p(1,0)},c2=${p(0,1)},c3=${p(1,1)},su=e0+e1+e2+e3+c0+c1+c2+c3;
+   if(su<.5)shadow=0.;else if(su>7.5)shadow=1.;else shadow=(c0+c1+c2+c3+mix(${p(-1,0)},${p(2,0)},f.x)+mix(${p(-1,1)},${p(2,1)},f.x)+mix(${p(0,-1)},${p(0,2)},f.y)+mix(${p(1,-1)},${p(1,2)},f.y)+mix(mix(e0,e1,f.x),mix(e2,e3,f.x),f.y))*`+a.slice(k);
+  C.lights_fragment_begin=C.lights_fragment_begin.replaceAll(L,'directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 )')}}
 const E=new T.Scene,ojo=new T.PerspectiveCamera(34,1,.1,200);
 // luz ambiente: una nave clara con lámparas en el techo
 {const sala=new T.Scene,m=(c,k,w,h,d,x,y,z,l)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:l||T.FrontSide}));o.position.set(x,y,z);sala.add(o)};
@@ -2119,7 +2126,7 @@ const ESPALDA={atornilladora:1,torneado:1,manipulador:1,corte:1,sinfin:1,fresado
 // --- suelo
 const planta=new T.Group;E.add(planta);let tam='';const matS=new T.MeshStandardMaterial({color:'#17458f',roughness:.95,metalness:0}),matR=new T.LineBasicMaterial({color:'#a9c6f2',transparent:true,opacity:.4});
 function suelo(W,H,edit,oscuro){matS.color.set(oscuro?'#0a1d42':'#103577');matR.opacity=edit?.75:.4;if(tam==W+','+H)return;tam=W+','+H;for(const o of[...planta.children]){planta.remove(o);o.geometry.dispose()}
- const s=new T.Mesh(new T.BoxGeometry(W,.08,H),matS);s.position.set(W/2,-.042,H/2);s.receiveShadow=true;const p=[];for(let i=1;i<W;i++)p.push(i,.004,0,i,.004,H);for(let i=1;i<H;i++)p.push(0,.004,i,W,.004,i);const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));planta.add(s,new T.LineSegments(g,matR));
+ const s=new T.Mesh(new T.BoxGeometry(W,.08,H),matS);s.position.set(W/2,-.042,H/2);s.receiveShadow=true;s.renderOrder=.5;const p=[];for(let i=1;i<W;i++)p.push(i,.004,0,i,.004,H);for(let i=1;i<H;i++)p.push(0,.004,i,W,.004,i);const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));planta.add(s,new T.LineSegments(g,matR));
  for(const[w,d,x,z]of[[W+.12,.06,W/2,-.03],[W+.12,.06,W/2,H+.03],[.06,H,-.03,H/2],[.06,H,W+.03,H/2]]){const o=new T.Mesh(new T.BoxGeometry(w,.06,d),MARCO);o.position.set(x,0,z);planta.add(o)}
  const r=Math.hypot(W,H)/2+1.5,c=sol.shadow.camera;sol.target.position.set(W/2,0,H/2);sol.position.set(W/2-r*.35,r*1.5,H/2-r*.75);Object.assign(c,{left:-r,right:r,top:r,bottom:-r,near:.1,far:r*3.4});c.updateProjectionMatrix()}
 const MARCO=new T.MeshBasicMaterial({color:'#ffd21f',toneMapped:false});
@@ -2163,7 +2170,7 @@ function ponNave(W,H){if(naveT==W+','+H)return;naveT=W+','+H;for(const o of[...n
  for(let i=1;i<nz;i++)for(const x of[-NAVE+.1,W+NAVE-.1])b(.16,Y,.16,x,Y/2,-NAVE+A*i/nz,'#8494ad');
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)luz.push([new T.BoxGeometry(L/nx*.5,.05,.16).translate(-NAVE+L*(i+.5)/nx,Y-.3,-NAVE+A*(j+.5)/nz),'#ffffff']);
  for(let i=0;i<nx;i++)for(const z of[-NAVE+.03,H+NAVE-.03])luz.push([new T.BoxGeometry(L/nx*.6,.7,.02).translate(-NAVE+L*(i+.5)/nx,2.35,z),'#cfe6ff']);
- const m=new T.Mesh(une(g),MF.p);m.receiveShadow=true;nave.add(s,m,new T.Mesh(une(luz),MF.l))}
+ const m=new T.Mesh(une(g),MF.p);m.receiveShadow=true;s.renderOrder=m.renderOrder=.5;nave.add(s,m,new T.Mesh(une(luz),MF.l))}
 // el robot mira hacia +z en su marco. f, fase del paso; m, cuánto se mueve; br, brazos estirados
 const PIEL='#f4f6f9',LUZR='#39e6ff';
 // brazo de robot industrial: hombro, brazo con su cilindro hidráulico, codo, antebrazo que se alarga con un vástago, muñeca y pinza de dos dedos.
@@ -3179,7 +3186,7 @@ function entraPov(e){if(pov)return;if(!g3){$('msg').textContent=g3===false?TR('L
 function salePov(){if(!pov)return;const p=pov;
  // al salir, lo que lleve se queda en el suelo, a su lado
  if(S.mano){const r=RPOV+Math.max(...mitad(S.mano))+.06;busca:for(const k of[r,r+.25,r+.6])for(let i=0;i<16;i++){const a=p.a+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/8,x=p.x+Math.sin(a)*k,z=p.z+Math.cos(a)*k;if(x>0&&x<W&&z>0&&z<H&&!S.suelta(null,x,z,-a*2/Math.PI,p.O))break busca}}
- pov=null;tec.clear();if(cogido())document.exitPointerLock();document.body.classList.remove('pov');PV.hidden=true;ponVel(p.vel0);p.vuelve();tam3=VW+'x'+VH;ld=0;$('irpov').focus({preventScroll:true})}
+ pov=null;tec.clear();if(cogido())document.exitPointerLock();document.body.classList.remove('pov');PV.hidden=true;ponVel(p.vel0);p.vuelve();stats();tam3=VW+'x'+VH;ld=0;$('irpov').focus({preventScroll:true})}
 const verRobot=()=>{pov.quiere=pov.quiere?0:1;$('pvv').setAttribute('aria-pressed',!!pov.quiere)};
 function otraPov(n=1){if(pov.viaje||pov.k<1)return;const l=visitaPov(S);if(!l.length)return;const i=l.indexOf(pov.c);pov.c=l[(i+n+l.length)%l.length];const q=sitioPov(S,pov.c,pov.O,W,H);if(still)return Object.assign(pov,q,{y:0,vy:0});let a=q.a-pov.a;a-=Math.round(a/2/Math.PI)*2*Math.PI;pov.viaje={u:0,de:[pov.x,pov.z,pov.a,pov.el,pov.y],a:[q.x,q.z,pov.a+a,q.el]}}
 const miraPov=(dx,dy,s)=>{if(!pov||pov.viaje)return;const k=s*pov.fov/65;pov.a-=dx*k;pov.el=Math.max(-1.45,Math.min(1.3,pov.el-dy*k))},zoomPov=k=>{pov.fov=Math.max(16,Math.min(85,pov.fov*k))},saltaPov=()=>{if(pov.suelo&&!pov.viaje&&pov.k==1){pov.vy=2.75;pov.suelo=false}};
@@ -3209,7 +3216,7 @@ addEventListener('keydown',e=>{if(!pov)return;if(e.key=='Tab'||(e.ctrlKey||e.met
  if(e.key=='Escape'){if(!cogido()&&performance.now()-(pov.suelta||-1e9)>400)salePov()}else if(e.code=='KeyN')otraPov(e.shiftKey?-1:1);else if(e.code=='KeyV')verRobot();else if(e.code=='KeyP')setPlay(!play);else if(e.code=='KeyE')manosPov()},true);
 addEventListener('keyup',e=>{const k=TECP[e.code];if(k)tec.delete(k)},true);addEventListener('blur',()=>tec.clear());
 let last=0,acc=0,ls=0,lp=0,ld=0;
-function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*speed;let n=0;while(acc>=DT&&n++<80){S.step();acc-=DT}if(n>80)acc=0}S.u=Math.min(1,acc/DT);if(en3())g3.mide(t);if(pov)pasoPov(Math.min(.05,d));if(pov||play||!en3()||dedos.size||t-ld>60){ld=t;draw()}if(play&&t-lp>150){lp=t;liveProg()}if(play&&t-ls>500){ls=t;stats()}requestAnimationFrame(frame)}
+function frame(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(play){acc+=d*speed;let n=0;while(acc>=DT&&n++<80){S.step();acc-=DT}if(n>80)acc=0}S.u=Math.min(1,acc/DT);if(en3())g3.mide(t);if(pov)pasoPov(Math.min(.05,d));if(pov||play||!en3()||dedos.size||t-ld>60){ld=t;draw()}if(!pov&&play&&t-lp>150){lp=t;liveProg()}if(!pov&&play&&t-ls>500){ls=t;stats()}requestAnimationFrame(frame)}
 // al cambiar de idioma se vuelve a cargar la página con la misma planta, aunque se haya abierto con un ejercicio
 for(const b of $('idi').children){b.setAttribute('aria-pressed',b.dataset.i==IDI);b.onclick=()=>{const i=b.dataset.i;if(i==IDI)return;persist();try{localStorage.setItem(KEY+'i',i)}catch(e){$('msg').textContent=TR('Este navegador no deja recordar el idioma');return}try{sessionStorage.setItem(KEY+'s',JSON.stringify({edit,play,speed,iso,sel:sel&&[sel.x,sel.y]}))}catch(e){}location.reload()}}
 let vuelta=null;try{vuelta=JSON.parse(sessionStorage.getItem(KEY+'s'));sessionStorage.removeItem(KEY+'s')}catch(e){}
