@@ -830,6 +830,11 @@ const DCAT={"Procesos de fabricación":"Processos de fabricació",
 "Pieza {} de {}":"Peça {} de {}",
 "Alzado":"Alçat",
 "Perfil izquierdo":"Perfil esquerre",
+" (continuación)":" (continuació)",
+"Todo el proceso":"Tot el procés",
+"Todo el proceso en 3D":"Tot el procés en 3D",
+"Todo el proceso en 2D":"Tot el procés en 2D",
+"Planta completa":"Planta completa",
 "Sale en caja":"Surt en caixa",
 "Cotas":"Cotes",
 "Unidades en las salidas":"Unitats a les sortides",
@@ -2466,13 +2471,13 @@ const proyecta=(x,y,h=0)=>{v1.set(x,h,y).project(ojo);return[(v1.x+1)/2*VW,(1-v1
 const rayo=(px,py)=>{v1.set(px/VW*2-1,1-py/VH*2,.5).unproject(ojo).sub(ojo.position).normalize();return[ojo.position,v1]};
 // punto del plano a la altura h que hay bajo un píxel; null si se mira por encima del horizonte
 const pisa=(px,py,h=0)=>{const[o,d]=rayo(px,py),t=(h-o.y)/d.y;return t>0&&t<ojo.far?[o.x+d.x*t,o.z+d.z*t]:null};
-const altura=c=>({cinta:.4,desvio:.45,fuente:.95,salida:Math.max(topeP(c.pz),...(c.vz||[]).map(q=>q.y+q.h))+.03,pulmon:H+.5+Math.ceil(c.p.cap/6)*.17,robot:1.2,laser:1.36,sinfin:1.4,cartel:1.9})[c.k]||1.25;
+const altura=c=>({cinta:.4,desvio:.45,fuente:.95,salida:Math.max(topeP(c.pz),...(c.vz||[]).map(q=>q.y+q.h))+.03,pulmon:H+.5+Math.ceil(c.p.cap/6)*.17,robot:1.2,laser:1.36,sinfin:1.4,encolado:1.9,cartel:1.9})[c.k]||1.25;
 // equipo que hay bajo un píxel, con la altura del punto tocado
 function toca(px,py,l){const[o,d]=rayo(px,py);let r=null,m=1e9;const cajas=l.flatMap(c=>{const e=c.k=='robot'?.12:.03,k=c.k=='cartel'&&c.sit;if(!k)return[[c,c.x+e,c.x+1-e,0,altura(c),c.y+e,c.y+1-e]];const u=k.g?.05:k.w/2,v=k.g?k.w/2:.05;return[[c,k.x-.27,k.x+.27,0,k.y,k.z-.27,k.z+.27],[c,k.x-u,k.x+u,k.y,k.y+k.h,k.z-v,k.z+v]]});
  for(const[c,x0,x1,y0,y1,z0,z1]of cajas){let a=0,b=1e9;for(const[p,q,i,s]of[[o.x,d.x,x0,x1],[o.y,d.y,y0,y1],[o.z,d.z,z0,z1]]){const u=(i-p)/(q||1e-9),v=(s-p)/(q||1e-9);a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v))}if(a<=b&&a<m){m=a;r=c}}return r&&{c:r,h:Math.max(0,o.y+d.y*m)}}
-function encuadra(f,p){cam.x=(f[0]+f[2])/2;cam.y=(f[1]+f[3])/2;cam.zoom=1;cam.libre=false;const P=[];for(const x of[f[0],f[2]])for(const y of[f[1],f[3]])for(const h of[0,1.35])P.push([x,y,h]);for(const c of p)for(const s of[-1,1])P.push([c.x+(c.g?0:s*c.w/2),c.z+(c.g?s*c.w/2:0),c.y+c.h]);
+function encuadra(f,p,mx=28,my=100,dy=24){cam.x=(f[0]+f[2])/2;cam.y=(f[1]+f[3])/2;cam.zoom=1;cam.libre=false;const P=[];for(const x of[f[0],f[2]])for(const y of[f[1],f[3]])for(const h of[0,1.35])P.push([x,y,h]);for(const c of p)for(const s of[-1,1])P.push([c.x+(c.g?0:s*c.w/2),c.z+(c.g?s*c.w/2:0),c.y+c.h]);
  const mide=()=>{coloca();const q=P.map(p=>proyecta(...p)),x=q.map(a=>a[0]),y=q.map(a=>a[1]);return{x0:Math.min(...x),x1:Math.max(...x),y0:Math.min(...y),y1:Math.max(...y),ok:q.every(a=>a[2]<1)}};
- for(let n=0;n<4;n++){let a=2,b=150;for(let i=0;i<16;i++){cam.base=(a+b)/2;const m=mide();if(m.ok&&m.x1-m.x0<VW-28&&m.y1-m.y0<VH-100)b=cam.base;else a=cam.base}cam.base=b;const m=mide(),p=pisa((m.x0+m.x1)/2,(m.y0+m.y1)/2+24,.3),c=pisa(VW/2,VH/2,.3);if(p&&c){cam.x+=p[0]-c[0];cam.y+=p[1]-c[1]}}coloca()}
+ for(let n=0;n<4;n++){let a=2,b=150;for(let i=0;i<16;i++){cam.base=(a+b)/2;const m=mide();if(m.ok&&m.x1-m.x0<VW-mx&&m.y1-m.y0<VH-my)b=cam.base;else a=cam.base}cam.base=b;const m=mide(),p=pisa((m.x0+m.x1)/2,(m.y0+m.y1)/2+dy,.3),c=pisa(VW/2,VH/2,.3);if(p&&c){cam.x+=p[0]-c[0];cam.y+=p[1]-c[1]}}coloca()}
 let LX=24,LY=16;const sujeta=()=>{cam.x=Math.max(-1,Math.min(LX+1,cam.x));cam.y=Math.max(-1,Math.min(LY+1,cam.y));coloca()};
 function acerca(k,px,py){const a=pisa(px,py);cam.zoom=Math.min(7,Math.max(.4,cam.zoom*k));cam.libre=true;coloca();const b=pisa(px,py);if(a&&b){const s=Math.min(1,cam.base/cam.zoom/(Math.hypot(a[0]-b[0],a[1]-b[1])||1));cam.x+=(a[0]-b[0])*s;cam.y+=(a[1]-b[1])*s}sujeta()}
 const gira=(dx,dy)=>{cam.az-=dx*.0075;cam.el=Math.max(.1,Math.min(1.54,cam.el+dy*.006));coloca()};
@@ -2523,7 +2528,7 @@ function colocaPov(p,l){coloca();qA.copy(ojo.quaternion);pA.copy(ojo.position);c
 let nivel=0,suma=0,cuenta=-60,previo=0,malos=0;const PR=[2,1.5,1,1];
 function mide(t){const d=t-previo;previo=t;if(d<=0||d>400)return;if(++cuenta<=0)return;suma+=d;if(cuenta<45)return;malos=suma/cuenta>34?malos+1:0;if(malos>1&&nivel<3){malos=0;nivel++;if(nivel==3)sol.castShadow=false}suma=cuenta=0}
 let aw=0,ah=0,ar=0;
-function talla(w,h){VW=w;VH=h;const r=Math.min(devicePixelRatio||1,PR[nivel]);if(aw!=w||ah!=h||ar!=r){aw=w;ah=h;ar=r;R.setPixelRatio(r);R.setSize(w,h,false)}}
+function talla(w,h,q){VW=w;VH=h;const r=q||Math.min(devicePixelRatio||1,PR[nivel]);if(aw!=w||ah!=h||ar!=r){aw=w;ah=h;ar=r;R.setPixelRatio(r);R.setSize(w,h,false)}}
 return{cam,rayo,encuadra,acerca,gira,mueve,proyecta,pisa,toca,talla,coloca,altura,mide,
  porDefecto(){const a=VW<VH*1.15;cam.az=AZ;cam.el=a?.8:EL},
  pinta(o){LX=o.W;LY=o.H;const pv=o.pov,az0=cam.az;if(pv){ponNave(o.W,o.H);cam.az=pv.a+PI}else if(nave.visible||sol.shadow.camera.right==6.5){nave.visible=false;tam=''}suelo(o.W,o.H,o.edit,o.oscuro);planta.visible=true;nl=0;abre();nb=0;VU=pv?.vu||null;for(const b of brillos)b.visible=false;const t=o.S.t-(1-(o.S.u??1))*DT;
@@ -2540,7 +2545,7 @@ return{cam,rayo,encuadra,acerca,gira,mueve,proyecta,pisa,toca,talla,coloca,altur
  // retrato de una pieza para el panel de la entrada
  retrato(it,g,w,h){this.icono(null,g,w,h,it)},
  // miniatura de un equipo para la paleta
- icono(c,g,w,h,it){VU=null;const z=[VW,VH,{...cam}],nv0=nave.visible;nave.visible=false;R.setPixelRatio(1);R.setSize(w*2,h*2,false);aw=0;VW=w;VH=h;planta.visible=false;nl=0;abre();nb=0;for(const b of brillos)b.visible=false;if(it){nv=0;pila[0].identity();if(it.guia){caja(.86,.03,.62,.5,.184,.56,'#39424f');for(const s of[.24,.88])caja(.86,.05,.025,.5,.19,s,'#c9d0d8');for(const s of[.2,.5,.8])forma('flecha',.7,1,.7,s,.202,.79,'#ffffff','l')}pieza(it,.5,it.lejos?.3-altoDe(it)/2:.2,.5)}else equipo(null,c,0);finLonas();cierra();const a=it?.55:altura(c),k=c?.k=='robot';Object.assign(cam,it?.guia?{az:it.atras?-PI/2:-.5,el:it.atras?.85:.5,x:it.atras?.47:.5,y:it.atras?.5:.52,base:1.12,zoom:1}:it?{az:it.atras?-PI/2:-.5,el:it.atras?.8:it.lejos?.55:.75,x:.5,y:.5,base:.85*(it.lejos||1),zoom:1}:{az:-.6,el:.5,x:.5+(k?.35:0),y:.5+(k?.1:0),base:k?4.4:c.k=='cinta'||c.k=='desvio'||c.k=='salida'?2.5:3.1,zoom:1});if(c?.holg)cam.base*=k?1.35:c.holg;coloca();if(!it)ojo.position.y+=a/2-(c.holg&&!k?.1:k&&c.holg?-.15:.25);ojo.updateMatrixWorld();R.render(E,ojo);g.clearRect(0,0,w,h);g.drawImage(lienzo,0,0,w,h);if(it?.nums)numera(g,it.nums.map(([x,z,y])=>{const p=new T.Vector3(.5+x,.3-altoDe(it)/2+y,.5+z).project(ojo);return[(p.x+1)*w/2,(1-p.y)*h/2]}));[VW,VH]=z;Object.assign(cam,z[2]);nave.visible=nv0;coloca()}}}
+ icono(c,g,w,h,it){VU=null;const z=[VW,VH,{...cam}],nv0=nave.visible;nave.visible=false;R.setPixelRatio(1);R.setSize(w*2,h*2,false);aw=0;VW=w;VH=h;planta.visible=false;nl=0;abre();nb=0;for(const b of brillos)b.visible=false;if(it){nv=0;pila[0].identity();if(it.guia){caja(.86,.03,.62,.5,.184,.56,'#39424f');for(const s of[.24,.88])caja(.86,.05,.025,.5,.19,s,'#c9d0d8');for(const s of[.2,.5,.8])forma('flecha',.7,1,.7,s,.202,.79,'#ffffff','l')}pieza(it,.5,it.lejos?.3-altoDe(it)/2:.2,.5)}else equipo(null,c,0);finLonas();cierra();const a=it?.55:altura(c),k=c?.k=='robot';Object.assign(cam,it?.guia?{az:it.atras?-PI/2:-.5,el:it.atras?.85:.5,x:it.atras?.47:.5,y:it.atras?.5:.52,base:1.12,zoom:1}:it?{az:it.atras?-PI/2:-.5,el:it.atras?.8:it.lejos?.55:.75,x:.5,y:.5,base:.85*(it.lejos||1),zoom:1}:{az:-.6,el:.5,x:.5+(k?.35:0),y:.5+(k?.1:0),base:k?4.4:c.k=='cinta'||c.k=='desvio'||c.k=='salida'?2.5:c.k=='encolado'?3.9:3.1,zoom:1});if(c?.holg)cam.base*=k?1.35:c.holg;coloca();if(!it)ojo.position.y+=a/2-(c.holg&&!k?.1:k&&c.holg?-.15:.25);ojo.updateMatrixWorld();R.render(E,ojo);g.clearRect(0,0,w,h);g.drawImage(lienzo,0,0,w,h);if(it?.nums)numera(g,it.nums.map(([x,z,y])=>{const p=new T.Vector3(.5+x,.3-altoDe(it)/2+y,.5+z).project(ojo);return[(p.x+1)*w/2,(1-p.y)*h/2]}));[VW,VH]=z;Object.assign(cam,z[2]);nave.visible=nv0;coloca()}}}
 </script>
 <script>{
 // ---------- Interfaz ----------
@@ -2827,7 +2832,9 @@ const guarda=()=>{const v=[zoom,pan,V.f],c=g3&&{...g3.cam};return()=>{[zoom,pan,
 const touch=()=>{cv.style.touchAction=!en3()&&tool=='sel'&&zoom==1&&!edit?'pan-y':'none';cv.classList.toggle('mano',tool=='sel')};
 function draw(){SEN.length=0;dibuja();ponSen()}
 function dibuja(){const g=g0,r=Math.min(2,devicePixelRatio||1);if(cv.clientWidth!=VW||cv.clientHeight!=VH||cv.width!=Math.round(VW*r)){VW=cv.clientWidth;VH=cv.clientHeight;cv.width=Math.round(VW*r);cv.height=Math.round(VH*r)}
- g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,VW,VH);if(iso&&g3!==false)return dibuja3(g);setV();const v=V;
+ g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,VW,VH);if(iso&&g3!==false)return dibuja3(g);dibuja2(g)}
+// la planta en 2D, o en el dibujo sencillo en perspectiva si no hay 3D
+function dibuja2(g){setV();const v=V;
  poly(g,v,[[0,0],[W,0],[W,H],[0,H]],'#ffffff12','#ffd21f',Math.max(2,v.s*.1));
  for(let i=1;i<W;i++)line(g,v,[[i,0],[i,H]],edit?'#ffffff55':'#ffffff24',1);for(let i=1;i<H;i++)line(g,v,[[0,i],[W,i]],edit?'#ffffff55':'#ffffff24',1);
  const cada=Math.max(1,Math.ceil(15/v.s));for(let i=0;i<W;i+=cada)txt(g,pr(v,i+.5,-.32),COL[i],12);for(let i=0;i<H;i+=cada)txt(g,pr(v,-.32,i+.5),i+1,12);
@@ -2849,8 +2856,8 @@ function dibuja(){const g=g0,r=Math.min(2,devicePixelRatio||1);if(cv.clientWidth
 // --- dibujo en 3D: la planta va en su lienzo y los rótulos, encima
 const oscuro=()=>getComputedStyle($('top')).backgroundColor!='rgb(27, 79, 160)',ROT={corte:1.42,sinfin:1.5,atornilladora:1.62,torneado:1.72,manipulador:1.6,prensa:1.75,fresadora:1.5,taladro:1.72,soldadura:1.3,encolado:2.1,pintura:1.5,control:1.62,envasado:1.3,laser:1.5,montaje:1.3,robot:1.75,fuente:1.12};
 let tam3='';
-function dibuja3(g){if(!g3){txt(g,[VW/2,VH/2],TR('Cargando la vista 3D…'),16);return}
- g3.talla(VW,VH);if(pov){dibujaPov(g);return}if(tam3!=VW+'x'+VH){tam3=VW+'x'+VH;if(!g3.cam.libre)g3.encuadra(V.f||[0,0,W,H],carteles())}
+function dibuja3(g,foto){if(!g3){txt(g,[VW/2,VH/2],TR('Cargando la vista 3D…'),16);return}
+ g3.talla(VW,VH,foto);if(pov){dibujaPov(g);return}if(foto){g3.porDefecto();g3.encuadra([0,0,W,H],carteles(),30,64,10)}else if(tam3!=VW+'x'+VH){tam3=VW+'x'+VH;if(!g3.cam.libre)g3.encuadra(V.f||[0,0,W,H],carteles())}
  const m=[],l=[],el=sel?.k=='robot'&&elige;if(sel&&sel!=ptr?.m)m.push([sel.x,sel.y,'#ffffff']);else if(sel&&!ptr?.mv)m.push([sel.x,sel.y,'#ffffff']);
  if(el)for(const c of S.lista)if(puede(sel,c,elige))m.push([c.x,c.y,'#ffd21f']);
  const pq=sel?.k=='robot'&&!el?[['de',TR('Coge'),'#35d07f'],['a',TR('Deja'),'#ffd21f']].map(([z,t,c])=>[S.cells.get(sel.p[z]),t,c]).filter(a=>a[0]):[];for(const[c,,k]of pq)m.push([c.x,c.y,k]);
@@ -3507,26 +3514,41 @@ const porEquipo=l=>{const M=new Map;for(const p of l){const k=p.x+','+p.y+p.n,q=
 // fondo claro e imagen en JPEG de lo que pinte fn
 function fotoJ(w,h,fn,fondo='#e9eef6',q=.86){const c=document.createElement('canvas'),d=document.createElement('canvas');for(const a of[c,d]){a.width=w;a.height=h}fn(d.getContext('2d'));const g=c.getContext('2d');g.fillStyle=fondo;g.fillRect(0,0,w,h);g.drawImage(d,0,0);return c.toDataURL('image/jpeg',q)}
 const fotoEst=c=>fotoJ(570,430,g=>{if(g3){g3.icono({...c,holg:/taladro|manip|prensa|torneado|laser|atorn|pintura|robot/.test(c.k)?1.24:1.08},g,570,430);ld=0}else{const v={iso:true,s:c.k=='robot'?165:145,ox:285,oy:c.k=='fuente'?190:250};if(c.k=='pulmon'||c.k=='fuente')v.s=165;const era=S;celda(g,v,c,0);if(c.k=='robot')brazo(g,v,c,.72);S=era}});
-const fotoPi=(o,w,h)=>fotoJ(w,h,g=>{const[a,b]=mitad(o),A=altoDe(o);o={...o,la:0,lg:0};const L=Math.max(.2,A/.25,Math.max(a,b)/.2);if(g3){g3.retrato({...o,lejos:L},g,w,h);ld=0}else item(g,{iso:true,s:w*.95/L,ox:w/2,oy:h/2+A*w*.6/L},o,0,0,0)});
+// marca de agua con el nombre del cartel: en diagonal, suave, dentro de la misma imagen. Un nombre largo se reparte en dos o tres líneas
+function marcaAgua(g,w,h,tx){const pal=tx.split(' '),F=s=>`700 ${s}px "Barlow","Helvetica Neue",Arial,sans-serif`,A=-.42,an=(l,s)=>{g.font=F(s);return Math.max(...l.map(t=>g.measureText(t).width))},
+  parte=n=>{const L=tx.length/n,o=[''];for(const p of pal){const u=o.at(-1);if(u&&o.length<n&&u.length+p.length/2>L)o.push(p);else o[o.length-1]=u?u+' '+p:p}return o};
+ g.save();let m=null;for(const n of[1,2,3]){const l=parte(n),a=an(l,100)/100,b=l.length*1.08,s=Math.min(h*.16,w*.94/(a*Math.cos(A)-b*Math.sin(A)),h*.94/(b*Math.cos(A)-a*Math.sin(A)));if(!m||s>m.s*1.15)m={l,s}}
+ g.translate(w/2,h/2);g.rotate(A);g.font=F(m.s);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';m.l.forEach((t,i)=>{const y=(i-(m.l.length-1)/2)*m.s*1.08;g.lineWidth=m.s*.05;g.strokeStyle='rgba(255,255,255,.16)';g.strokeText(t,0,y);g.fillStyle='rgba(20,35,63,.13)';g.fillText(t,0,y)});g.restore()}
+const fotoPi=(o,w,h,tx)=>fotoJ(w,h,g=>{const[a,b]=mitad(o),A=altoDe(o);o={...o,la:0,lg:0};const L=Math.max(.2,A/.25,Math.max(a,b)/.2);if(g3){g3.retrato({...o,lejos:L},g,w,h);ld=0}else item(g,{iso:true,s:w*.95/L,ox:w/2,oy:h/2+A*w*.6/L},o,0,0,0);if(tx)marcaAgua(g,w,h,tx)});
+// toda la planta a w × h, sin nada elegido y sin tocar la vista que tiene puesta el alumno
+function fotoPlanta(tres,w=1100,h=706,e=1.5){const v=[VW,VH,iso,zoom,pan,V.f,sel,edit,mover,pov,tool,ptr],vuelve=guarda(),con=tres&&!!g3;try{VW=w;VH=h;iso=tres;zoom=1;pan=[0,0];V.f=tres?[0,0,W,H]:[-.6,-.6,W+.35,H+.35];sel=null;edit=mover=false;pov=null;ptr=null;
+ return fotoJ(w*e,h*e,g=>{const c=document.createElement('canvas');c.width=w*e;c.height=h*e;const x=c.getContext('2d');x.scale(e,e);if(con){dibuja3(x,e);g.drawImage($('gl'),0,0,w*e,h*e)}else dibuja2(x);g.drawImage(c,0,0)},'#1b4fa0',.84)}
+ finally{[VW,VH,iso,zoom,pan,V.f,sel,edit,mover,pov,tool,ptr]=v;if(g3)g3.talla(VW,VH);vuelve()}}
 const respira=()=>new Promise(r=>setTimeout(r,0));
 async function fichaPdf(nombre,avisa){const F=[];let mas=0;for(const q of finales()){if(F.length>=MAXFI){mas++;continue}q.V=vistasDe(q.o);await respira();const f=F.find(f=>mismas(f,q));if(!f){F.push(q);continue}f.n+=q.n;for(const[n,k]of q.en)f.en.set(n,(f.en.get(n)||0)+k);if(f.it.bad&&!q.it.bad){f.it=q.it;f.o=q.o;f.V=q.V}}if(!F.length)return null;const P=hazPdf(),hoy=new Date().toLocaleDateString('es-ES'),X0=15,AN=180;let nf0=0;
- for(const[i,q]of F.entries()){avisa?.(i+1,F.length);await respira();const{o,it}=q,ru=porEquipo(it.ru||o.ru||[]),ent=ru.filter(p=>p.c.k=='fuente'),nom=[...new Set(ent.map(p=>nomPieza(p.c.out)))].join(' + ')||TR('Pieza'),en=[...q.en].map(([n,k])=>`${n} (${k})`).join(', ');
-  const cab=(sig)=>{P.hoja();P.foto('logo',()=>LOGOJ,X0,11,16,16*LOGO_H);P.texto(X0+21,16.5,TR('Ficha pieza final')+(sig?' (continuación)':''),17,{b:1});P.texto(X0+21,22.5,nombre,12,{b:1,w:130,col:'#1b4fa0'});P.texto(X0+21,27.3,nom,9.5,{w:130,col:'#4b5a72'});P.texto(X0+AN,16.5,TR`Pieza ${i+1} de ${F.length}`,11,{b:1,al:'d'});P.texto(X0+AN,22.5,hoy,9.5,{al:'d',col:'#4b5a72'});P.lineas([[X0,30.5,X0+AN,30.5]],.6,'#1b4fa0')};cab();
-  // vistas: alzado arriba a la izquierda, planta debajo y perfil izquierdo a la derecha
-  const V=q.V,[w,h,d]=V.med.map(v=>v*1000),esc=[1,2,2.5,5,10,20].find(e=>w/e<=84&&d/e<=70&&h/e<=66&&(h+d)/e<=112&&(w+d)/e<=130)||50,k=1000/esc,aw=w/esc,ah=h/esc,ad=d/esc,x0=X0+18+Math.max(0,(66-aw)/2),y0=43,yb=y0+Math.max(ah,18),xp=x0+aw+26+Math.max(0,(120-aw-ad)/8),yp=yb+20,Y1=Math.max(yp+ad+14,yb+80);
+ const cab=(nom,dch)=>{P.hoja();P.foto('logo',()=>LOGOJ,X0,11,16,16*LOGO_H);P.texto(X0+21,16.5,TR('Ficha pieza final'),17,{b:1});P.texto(X0+21,22.5,nombre,12,{b:1,w:130,col:'#1b4fa0'});P.texto(X0+21,27.3,nom,9.5,{w:130,col:'#4b5a72'});P.texto(X0+AN,16.5,dch,11,{b:1,al:'d'});P.texto(X0+AN,22.5,hoy,9.5,{al:'d',col:'#4b5a72'});P.lineas([[X0,30.5,X0+AN,30.5]],.6,'#1b4fa0')};
+ for(const q of F){q.ru=porEquipo(q.it.ru||q.o.ru||[]);q.nom=[...new Set(q.ru.filter(p=>p.c.k=='fuente').map(p=>nomPieza(p.c.out)))].join(' + ')||TR('Pieza');q.en=[...q.en].map(([n,k])=>`${n} (${k})`).join(', ')}
+ const pieza=i=>TR`Pieza ${i+1} de ${F.length}`;
+ // alzado arriba a la izquierda, planta debajo, perfil izquierdo a la derecha y los datos en el hueco que queda. Devuelve dónde acaba
+ const vistas=q=>{
+  const V=q.V,[w,h,d]=V.med.map(v=>v*1000),esc=[1,2,2.5,5,10,20].find(e=>w/e<=84&&d/e<=70&&h/e<=66&&(h+d)/e<=112&&(w+d)/e<=130)||50,k=1000/esc,aw=w/esc,ah=h/esc,ad=d/esc,x0=X0+18+Math.max(0,(66-aw)/2),y0=43,yb=y0+Math.max(ah,18),xp=x0+aw+26+Math.max(0,(120-aw-ad)/8),yp=yb+20,Y1=Math.max(yp+ad+14,yb+60);
   P.rect(X0,34,AN,Y1-34);const vis=(n,tit,x,y,W,H,A,B)=>{const u=V[n],m=([a,b])=>[x+(a-A)*k,y-(b-B)*k],l=t=>t.map(s=>[...m(s),...m([s[2],s[3]])]);P.texto(x+W/2,y-H-3,tit,8,{al:'c',col:'#4b5a72'});
    for(const g of u.g)P.imagen('g'+g.im,()=>{const c=mascara(g.im);return fotoJ(c.width,c.height,x=>x.drawImage(c,0,0),'#ffffff',.9)},m(g.o),m(g.a),m(g.b),g.P.map(p=>p.map(m)));P.lineas(l(u.o),.18,'#5b6880',[1.5,.9]);P.lineas(l(u.v),.42)};
   vis('alzado',TR('Alzado'),x0,yb,aw,ah,V.A[0],V.A[1]);vis('perfil',TR('Perfil izquierdo'),xp,yb,ad,ah,V.A[2],V.A[1]);vis('planta',TR('Planta'),x0,yp+ad,aw,ad,V.A[0],-V.B[2]);
   // cotas en mm
   const mm=v=>Math.round(v)+'',pt=(x,y,a,b)=>P.poli([[x,y],[x+a*2+b*.55,y+b*2+a*.55],[x+a*2-b*.55,y+b*2-a*.55]],'#1b4fa0'),coh=(a,b,y,t)=>{P.lineas([[a,y-4,a,y+1],[b,y-4,b,y+1],[a,y,b,y]],.13,'#1b4fa0');pt(a,y,1,0);pt(b,y,-1,0);P.texto((a+b)/2,y+3.6,t,8.5,{al:'c',col:'#1b4fa0'})},cov=(a,b,x,t)=>{P.lineas([[x-1,a,x+4,a],[x-1,b,x+4,b],[x,a,x,b]],.13,'#1b4fa0');if(b-a>5){pt(x,a,0,1);pt(x,b,0,-1)}P.texto(x-1.2,(a+b)/2+1,t,8.5,{al:'d',col:'#1b4fa0'})};
   coh(x0,x0+aw,yp+ad+6,mm(w));cov(yb-ah,yb,x0-6,mm(h));coh(xp,xp+ad,yb+6,mm(d));
-  // perspectiva en el hueco que queda
-  {const x=x0+aw+12,y=yb+15,W=X0+AN-4-x,H=Y1-6-y,s=Math.min(W,H/.78),caja=!!(it.sin||it.caja);P.texto(x+W/2,y+2,TR('Perspectiva'),8,{al:'c',col:'#4b5a72'});const a=s*.94,b=a*.78,px=x+(W-a)/2,py=y+4+Math.max(0,(H-4-b)/2);P.foto('p'+i,()=>fotoPi(o,900,702),px,py,a,b);if(caja){const c=a*.34;P.foto('c'+i,()=>fotoPi({...it,cu:it.cu},420,328),px+a-c-1.5,py+b-c*.78-1.5,c,c*.78);P.rect(px+a-c-1.5,py+b-c*.78-1.5,c,c*.78,{col:'#1b4fa0'});P.rect(px+a-c-1.5,py+b-c*.78-6,c,4.5,{f:'#1b4fa0'});P.texto(px+a-c/2-1.5,py+b-c*.78-2.8,TR('Sale en caja'),7.5,{al:'c',col:'#ffffff'})}}
   // datos y símbolo del sistema europeo
-  {const y=Y1,C=[[TR('Escala'),'1:'+tcm(esc),24],[TR('Cotas'),TR('en mm'),24],[TR('Unidades en las salidas'),String(q.n),38],[TR('Salida'),en,66],[TR('Sistema europeo'),'',28]];let x=X0;for(const[a,b,w]of C){P.rect(x,y,w,13);P.texto(x+2,y+4.2,a,7,{col:'#4b5a72'});if(b)P.texto(x+2,y+9.8,b,10,{b:1,w:w-4});x+=w}const a=x-18,z=y+8.8;P.lineas([[a-5,z-1.4,a-5,z+1.4],[a+1,z-2.7,a+1,z+2.7],[a-5,z-1.4,a+1,z-2.7],[a-5,z+1.4,a+1,z+2.7]],.3);P.circulo(a+8,z,2.7);P.circulo(a+8,z,1.4)}
-  // estaciones
-  let y=Y1+22;const tit=t=>P.texto(X0,y,t,12.5,{b:1});tit(TR('Estaciones por las que ha pasado'));if(!ru.length)P.texto(X0,y+7,TR('Esta pieza ya estaba en la salida antes de empezar a apuntar su recorrido.'),9.5);y+=4;let col=0;
-  for(const[j,p]of ru.entries()){if(!col&&y+52>286){cab(1);y=39;tit(TR('Estaciones por las que ha pasado'));y+=4}const x=X0+col*61.5,W=57,H=43,c=p.c;P.foto('e'+(nf0++),()=>fotoEst(c),x,y,W,H);if(c.k=='fuente'&&c.out)P.foto('o'+nf0,()=>fotoPi(c.out,300,234),x+W-20,y+H-15.6,20,15.6),P.rect(x+W-20,y+H-15.6,20,15.6);P.rect(x,y,W,H);P.rect(x,y,7,7,{f:'#1b4fa0'});P.texto(x+3.5,y+5,j+1,10,{b:1,al:'c',col:'#ffffff'});P.texto(x,y+H+4.5,p.n+(p.v>1?` (×${p.v})`:''),9.5,{b:1,w:W-10});P.texto(x+W,y+H+4.5,COL[p.x]+(p.y+1),8.5,{al:'d',col:'#4b5a72'});P.texto(x,y+H+8.6,hechoPor(c),8.5,{w:W,col:'#4b5a72'});if(++col>2){col=0;y+=57}if(j%3==2)await respira()}}
+  const L=62,x=X0+AN-L-4,y=Y1-4-39,C=[[TR('Escala'),'1:'+tcm(esc),0,0,31],[TR('Cotas'),TR('en mm'),31,0,31],[TR('Unidades en las salidas'),String(q.n),0,13,31],[TR('Sistema europeo'),'',31,13,31],[TR('Salida'),q.en,0,26,L]];for(const[a,b,u,v,w]of C){P.rect(x+u,y+v,w,13);P.texto(x+u+2,y+v+4.2,a,7,{col:'#4b5a72'});if(b)P.texto(x+u+2,y+v+9.8,b,10,{b:1,w:w-4})}const a=x+43,z=y+22;P.lineas([[a-5,z-1.4,a-5,z+1.4],[a+1,z-2.7,a+1,z+2.7],[a-5,z-1.4,a+1,z-2.7],[a-5,z+1.4,a+1,z+2.7]],.3);P.circulo(a+8,z,2.7);P.circulo(a+8,z,1.4);return Y1};
+ // 1. todas las piezas, cada una en su hoja: vistas y perspectiva
+ for(const[i,q]of F.entries()){avisa?.(i+1,F.length);await respira();const{o,it}=q;cab(q.nom,pieza(i));const Y1=vistas(q),y=Y1+8,H=280-y,a=Math.min(AN,(H-3)/.78),b=a*.78,px=X0+(AN-a)/2,py=y+3;P.texto(X0,y,TR('Perspectiva'),12.5,{b:1});P.foto('p'+i,()=>fotoPi(o,1100,858,nombre),px,py,a,b);
+  if(it.sin||it.caja){const c=Math.min(46,a*.34);P.foto('c'+i,()=>fotoPi({...it,cu:it.cu},420,328),px+a-c-1.5,py+b-c*.78-1.5,c,c*.78);P.rect(px+a-c-1.5,py+b-c*.78-1.5,c,c*.78,{col:'#1b4fa0'});P.rect(px+a-c-1.5,py+b-c*.78-6,c,4.5,{f:'#1b4fa0'});P.texto(px+a-c/2-1.5,py+b-c*.78-2.8,TR('Sale en caja'),7.5,{al:'c',col:'#ffffff'})}}
+ // 2. pieza a pieza, otra vez sus vistas con las estaciones por las que ha pasado
+ for(const[i,q]of F.entries()){avisa?.(i+1,F.length);await respira();const ru=q.ru,cb=s=>cab(q.nom+(s?TR(' (continuación)'):''),pieza(i));cb();
+  let y=vistas(q)+9;const tit=t=>P.texto(X0,y,t,12.5,{b:1});tit(TR('Estaciones por las que ha pasado'));if(!ru.length)P.texto(X0,y+7,TR('Esta pieza ya estaba en la salida antes de empezar a apuntar su recorrido.'),9.5);y+=4;let col=0;
+  for(const[j,p]of ru.entries()){if(!col&&y+52>286){cb(1);y=39;tit(TR('Estaciones por las que ha pasado'));y+=4}const x=X0+col*61.5,W=57,H=43,c=p.c;P.foto('e'+(nf0++),()=>fotoEst(c),x,y,W,H);if(c.k=='fuente'&&c.out)P.foto('o'+nf0,()=>fotoPi(c.out,300,234),x+W-20,y+H-15.6,20,15.6),P.rect(x+W-20,y+H-15.6,20,15.6);P.rect(x,y,W,H);P.rect(x,y,7,7,{f:'#1b4fa0'});P.texto(x+3.5,y+5,j+1,10,{b:1,al:'c',col:'#ffffff'});P.texto(x,y+H+4.5,p.n+(p.v>1?` (×${p.v})`:''),9.5,{b:1,w:W-10});P.texto(x+W,y+H+4.5,COL[p.x]+(p.y+1),8.5,{al:'d',col:'#4b5a72'});P.texto(x,y+H+8.6,hechoPor(c),8.5,{w:W,col:'#4b5a72'});if(++col>2){col=0;y+=57}if(j%3==2)await respira()}}
+ // 3. todo el proceso, en 3D y en 2D
+ {await respira();cab(TR('Todo el proceso'),TR('Planta completa'));let y=38.5;for(const[k,tit]of[['3',TR('Todo el proceso en 3D')],['2',TR('Todo el proceso en 2D')]]){P.texto(X0,y,tit,12.5,{b:1});P.foto('pl'+k,()=>k=='3'?fotoPlanta(true):fotoPlanta(false,1400,899,1.2),X0,y+3,AN,AN*706/1100);y+=3+AN*706/1100+7;await respira()}}
  const n=P.hojas();for(let i=0;i<n;i++){P.en(i);P.texto(X0,290,TR('IES S’Arenal · Procesos de fabricación'),8,{col:'#4b5a72'});P.texto(X0+AN,290,TR`Página ${i+1} de ${n}`,8,{al:'d',col:'#4b5a72'});if(mas&&i==n-1)P.texto(105,290,TR`Hay ${plural(mas,TR('pieza distinta'),TR('piezas distintas'))} más`,8,{al:'c',col:'#4b5a72'})}
  return P.fin()}
 let LOGOJ='';{const i=new Image;i.onload=()=>{LOGOJ=fotoJ(500,Math.round(500*LOGO_H),g=>{g.drawImage(i,0,0,500,500*LOGO_H);g.globalCompositeOperation='source-in';g.fillStyle='#14233f';g.fillRect(0,0,500,500)},'#ffffff',.9)};i.src=LOGO_IES}
